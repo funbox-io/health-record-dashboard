@@ -1,30 +1,46 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>건강 기록 리포트 데모 (가상 데이터, 실시간)</title>
-<style>
-:root{--bg:#fbfaf8;--card:#fff;--text:#1f1f1f;--muted:#6b6b6b;--line:#e7e3dc;--accent:#5b7fa8;--ok:#3f8f5a;--warn:#c98a1b;--danger:#c0392b;--unk:#dcd8d0}
-@media (prefers-color-scheme:dark){:root{--bg:#191919;--card:#232323;--text:#ececec;--muted:#a0a0a0;--line:#353535;--accent:#7fa3cc;--unk:#3a3a3a}}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-main{max-width:720px;margin:0 auto;padding:20px 16px 60px}
-h1{font-size:22px;margin:4px 0} h2{font-size:17px;margin:0 0 10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0}
-.muted{color:var(--muted)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.stat{border:1px solid var(--line);border-radius:10px;padding:10px 12px} .stat b{display:block;font-size:22px}
-.alert{border-left:5px solid var(--danger)}
-.chart{width:100%;height:auto} .chart text{fill:var(--muted);font-size:11px}
-.chart .v,.chart .l{text-anchor:middle} .chart .r{text-anchor:end;fill:var(--text);font-size:13px} .chart .vl{font-size:12px}
-.cal .cl{font-size:9px}
-.lg{display:inline-flex;align-items:center;gap:5px;margin-right:14px;font-size:13px} .lg i{width:11px;height:11px;border-radius:2px;display:inline-block}
-.bar{height:8px;background:var(--unk);border-radius:99px;overflow:hidden;margin:2px 0 10px} .bar i{display:block;height:100%;background:var(--accent)}
-table{border-collapse:collapse;width:100%;font-size:13px} td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
-ul{padding-left:20px;margin:6px 0} li{margin:4px 0}
-.pill{display:inline-block;padding:2px 10px;border-radius:99px;color:#fff;font-weight:600}
-.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)} .live i{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:p 1.2s infinite}
-@keyframes p{50%{opacity:.3}}
-button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:4px 12px;cursor:pointer}
-</style></head><body><main id="app"></main><script>
-/* 건강 기록 리포트: 시트의 줄(8칸 문자열 배열)로 HTML을 만들어 element에 그림.
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>건강 기록 대시보드</title><style>:root{--bg:#f5f6f8;--card:#fff;--text:#14171c;--muted:#6b7280;--line:#e6e8ec;--accent:#4f6bed;--ok:#1f9d6b;--warn:#e08a00;--danger:#e0413a;--unk:#dfe2e7;--night:#3b4a8f;--day:#9db8f5;--shadow:0 1px 2px rgba(16,24,40,.04),0 4px 16px rgba(16,24,40,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#171a21;--text:#e8eaee;--muted:#9aa1ad;--line:#262a33;--accent:#7c93ff;--unk:#2a2f39;--night:#8fa2ff;--day:#3d4d7a;--shadow:none}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1040px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;letter-spacing:-.02em;margin:0}h2{font-size:15px;font-weight:700;margin:0 0 14px;letter-spacing:-.01em}h2.mt{margin-top:22px}
+.muted{color:var(--muted);margin:2px 0 0;font-size:13px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:18px;flex-wrap:wrap}.topr{display:flex;gap:10px;align-items:center}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:5px 10px;border-radius:99px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 var(--ok);animation:pulse 2.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(31,157,107,.5)}70%{box-shadow:0 0 0 7px rgba(31,157,107,0)}100%{box-shadow:0 0 0 0 rgba(31,157,107,0)}}
+button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:6px 12px;border-radius:10px;cursor:pointer}button:hover{border-color:var(--accent)}
+.hero{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 26px;border-radius:20px;background:var(--card);box-shadow:var(--shadow);border:1px solid var(--line);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0 auto 0 0;width:6px;background:var(--c)}.hero.ok{--c:var(--ok)}.hero.warn{--c:var(--warn)}.hero.danger{--c:var(--danger)}
+.tag{font-size:12px;color:var(--muted);font-weight:600}.lv{font-size:40px;font-weight:800;letter-spacing:-.03em;color:var(--c);line-height:1.15;margin:4px 0 6px}
+.hero p{margin:4px 0}.hint{font-size:13px;color:var(--muted)}.hint b{color:var(--text)}
+.ring{width:130px;flex:none}.ring-bg{fill:none;stroke:var(--line);stroke-width:10}.ring-num{text-anchor:middle;font-size:24px;font-weight:800;fill:var(--text)}.ring-sub{text-anchor:middle;font-size:11px;fill:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}.kpis.two{grid-template-columns:1fr 1fr;margin:0 0 12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}.kpis.two .kpi{box-shadow:none;background:var(--bg)}
+.kpi span{display:block;font-size:12px;color:var(--muted)}.kpi b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em}.kpi em{font-style:normal;font-size:12px;color:var(--muted)}
+.sos{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;padding:12px 16px;border-radius:14px;background:color-mix(in srgb,var(--danger) 10%,var(--card));border:1px solid color-mix(in srgb,var(--danger) 30%,transparent);font-size:13px;margin-bottom:14px}.sos b{color:var(--danger);white-space:nowrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-bottom:14px;box-shadow:var(--shadow)}
+.note{font-size:12px;color:var(--muted);margin:10px 0 0}.sub{font-size:13px;font-weight:600;margin:16px 0 6px}.lead{margin:0 0 12px}
+.mrow{display:flex;justify-content:space-between;font-size:13px;margin:8px 0 4px}.mbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.mbar i{display:block;height:100%;background:var(--accent);border-radius:99px}.mbar.warn i{background:var(--warn)}
+.meter{margin-bottom:6px}
+.gaps{display:flex;flex-direction:column;gap:6px}.gb{display:grid;grid-template-columns:70px 1fr 40px 34px;align-items:center;gap:8px;font-size:13px;padding:3px 6px;border-radius:8px}.gb b{text-align:right}
+.gb.cur{background:color-mix(in srgb,var(--accent) 12%,transparent)}.gb.cur .mbar i{background:var(--accent)}.gb:not(.cur) .mbar i{background:color-mix(in srgb,var(--accent) 45%,var(--line))}.gb em{font-style:normal;font-size:11px;font-weight:700;color:var(--accent)}
+.why{list-style:none;padding:0;margin:10px 0 0;font-size:13px}.why li{padding:4px 0}.why li::before{content:"▲ ";color:var(--danger)}.why li.down::before{content:"▼ ";color:var(--ok)}
+.clock{width:100%;max-width:260px;display:block;margin:0 auto}.clock-bg{fill:var(--bg)}.seg-night{fill:var(--night)}.seg-day{fill:var(--day)}.clock-lab{font-size:10px;fill:var(--muted);text-anchor:middle}.clock-c{font-size:12px;fill:var(--muted);text-anchor:middle}
+.wd{display:flex;gap:8px;align-items:flex-end;height:130px}.wdc{flex:1;display:flex;flex-direction:column;align-items:center;font-size:12px}.wdb{width:100%;height:90px;display:flex;align-items:flex-end;background:var(--bg);border-radius:8px;overflow:hidden}.wdb i{width:100%;background:var(--accent);border-radius:8px 8px 0 0}.wdb i.we{background:var(--warn)}.wdc span{color:var(--muted)}
+.chart{width:100%;height:auto}.chart text{fill:var(--muted);font-size:11px}.chart .l{text-anchor:middle}.cal .cl{font-size:9px}
+.lgs{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-bottom:10px}.lgs i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.tl{list-style:none;padding:0;margin:0}.tl li{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}.tl li:last-child{border:0}.tl-d{min-width:54px;font-weight:700}.tl-d small,.tl-t small{display:block;font-weight:400;font-size:12px;color:var(--muted)}.tl-t{font-size:14px}
+.situ{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.situ li{background:var(--bg);border-radius:12px;padding:12px 14px}.situ b{display:block;font-size:14px}.situ small{font-size:12px;color:var(--muted)}
+footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-height:1.7}
+@media (max-width:760px){.kpis{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.hero{flex-direction:column;align-items:flex-start}.lv{font-size:34px}}
+
+.kpis.three{grid-template-columns:repeat(3,1fr);margin:0 0 14px}.kpis.three .kpi{box-shadow:none;background:var(--bg)}
+.curve{display:flex;gap:6px;align-items:flex-end}.cv{flex:1;display:flex;flex-direction:column;align-items:center;font-size:11px}.cvb{width:100%;height:70px;display:flex;align-items:flex-end;background:var(--bg);border-radius:6px;overflow:hidden}.cvb i{width:100%;background:color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:6px 6px 0 0}.cv.cur .cvb i{background:var(--accent)}.cv.cur b{color:var(--accent)}.cv span{color:var(--muted)}
+.ev{width:100%;border-collapse:collapse;font-size:13px}.ev th,.ev td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}.ev th:first-child{text-align:left;font-weight:600}.ev th small{display:block;font-weight:400;color:var(--muted);font-size:11px}.ev thead th{color:var(--muted);font-weight:600;font-size:12px}.ev td.good{color:var(--ok);font-weight:700}
+@media (max-width:760px){.kpis.three{grid-template-columns:1fr}}
+</style></head><body><main id="app"><p class="muted">불러오는 중…</p></main><script>/* 건강 기록 리포트: 시트의 줄(8칸 문자열 배열)로 HTML을 만들어 element에 그림.
    renderReport(el, rows, {today: Date, demo: bool, n: 시뮬레이션 횟수})
    결과는 진단이 아니라 담당 의사와 상의할 참고 자료. */
 (function (g) {
@@ -180,8 +196,40 @@ button{font:inherit;border:1px solid var(--line);background:var(--card);color:va
         ml = { n: X.length, pos, p: ft ? sig(ft.reduce((a, v, j) => a + w[j] * (v - mu[j]) / sd[j], 0) + b) : null, w: FEAT.map((f, j) => [f, w[j]]) };
       }
     }
+    // 예측 모델: 마지막 기록 후 일수 -> 다음 날 기록 확률 (등위 회귀, 단조 감소). 시간 순서로 5번 나눠 검증.
+    let tm = null;
+    if (evDays.length >= 10) {
+      const days = [], Y = [], S = [];
+      let j = 0;
+      for (let d = addDays(evDays[0], 30); d < today; d = addDays(d, 1)) {
+        const k = iso(d);
+        if (k >= DAILY_START && !sickSet.has(k) && !okSet.has(k)) continue;   // 매일 기록 시작 뒤의 빈 날은 모름
+        while (j + 1 < evDays.length && evDays[j + 1] < d) j++;
+        S.push(Math.min(120, diff(d, evDays[j]))); Y.push(sickSet.has(k) ? 1 : 0); days.push(d);
+      }
+      const fitIso = (s, y) => {   // pool adjacent violators: 일수가 늘수록 확률이 줄어들게
+        const by = {}; s.forEach((v, i) => { (by[v] = by[v] || [0, 0]); by[v][0] += y[i]; by[v][1]++; });
+        const ks = Object.keys(by).map(Number).sort((a, b) => a - b), bl = ks.map(k => ({ lo: k, hi: k, sy: by[k][0] + 0.07, n: by[k][1] + 1 }));
+        for (let i = 0; i < bl.length - 1;) { if (bl[i].sy / bl[i].n < bl[i + 1].sy / bl[i + 1].n) { bl[i] = { lo: bl[i].lo, hi: bl[i + 1].hi, sy: bl[i].sy + bl[i + 1].sy, n: bl[i].n + bl[i + 1].n }; bl.splice(i + 1, 1); if (i) i--; } else i++; }
+        return v => { let b = bl[0]; for (const x of bl) if (v >= x.lo) b = x; return Math.min(0.6, Math.max(0.005, b.sy / b.n)); };
+      };
+      const auc = (ps, ys) => { const P = [], N = []; ps.forEach((p, i) => (ys[i] ? P : N).push(p)); if (!P.length || !N.length) return null;
+        let s = 0; P.forEach(p => N.forEach(q => { s += p > q ? 1 : p === q ? 0.5 : 0; })); return s / (P.length * N.length); };
+      const metr = (ps, ys) => { const n = ys.length, rate = ys.reduce((a, b) => a + b, 0) / n, srt = ps.slice().sort((a, b) => b - a), th = srt[Math.floor(n * 0.2)];
+        const top = ps.map((p, i) => p >= th && p > srt[n - 1] ? i : -1).filter(i => i >= 0), hit = top.length ? top.reduce((a, i) => a + ys[i], 0) : 0;
+        return { auc: auc(ps, ys), brier: ps.reduce((a, p, i) => a + (p - ys[i]) ** 2, 0) / n, top: top.length ? hit / top.length : rate, cap: hit / Math.max(1, ys.reduce((a, b) => a + b, 0)), rate }; };
+      const n = S.length, first = Math.floor(n / 2), ys = Y.slice(first), pIso = [], pAvg = [];
+      for (let k = 0; k < 5; k++) { const a = first + Math.floor((n - first) * k / 5), b = first + Math.floor((n - first) * (k + 1) / 5);
+        const f = fitIso(S.slice(0, a), Y.slice(0, a)), m = Y.slice(0, a).reduce((x, y) => x + y, 0) / a;
+        for (let i = a; i < b; i++) { pIso.push(f(S[i])); pAvg.push(m); } }
+      const eIso = metr(pIso, ys), eAvg = metr(pAvg, ys); eAvg.auc = 0.5; eAvg.top = eAvg.rate; eAvg.cap = 0.2;
+      const f = fitIso(S, Y), pos = Y.reduce((a, b) => a + b, 0);
+      const sNow = since == null ? 120 : Math.min(120, since);
+      const curve = [1, 2, 3, 5, 7, 14, 30, 60].map(x => [x, f(x)]);
+      tm = { n, pos, p: f(sNow), base: pos / n, eval: { model: eIso, avg: eAvg, nTest: ys.length, posTest: ys.reduce((a, b) => a + b, 0) }, curve };
+    }
     return { events, daily, evDays, state, knownT, hourCnt, night, topHours, wd, medGap, within3, kw, ctx, monthly, pAfter3, pBase3, pNext3,
-      since, flags, level, simDay, simDist, pZero, expC, nLab, nLabSick, ml, todayRows, nDaily: new Set(daily.map(r => iso(r.d))).size };
+      base, since, flags, level, simDay, simDist, pZero, expC, nLab, nLabSick, ml, tm, gaps, todayRows, nDaily: new Set(daily.map(r => iso(r.d))).size };
   }
 
   function calendar(c, today) {
@@ -276,45 +324,172 @@ ${cal.svg}
 <p class="muted">요일별 기록 수</p>${bars(c.wd)}
 <p class="muted">느낌 (글에 나온 단어로 센 대략적인 수)</p>${hbars(c.kw)}
 <p class="muted">상황</p>${hbars(c.ctx, "var(--warn)")}</section>
-<p class="muted">${opt.demo ? "가상 데이터로 만든 포트폴리오용 데모입니다. 의학적 조언이 아니에요. © FUNBOX STUDIO" : "이 페이지에는 실제 건강 기록이 담겨 있어요. 다른 사람과 공유하지 않도록 조심하세요."}</p>`;
+<p class="muted">${opt.demo ? "가상 데이터로 만든 포트폴리오용 데모입니다. 의학적 조언이 아니에요. © FUNBOX STUDIO" : "기록한 사람의 동의로 공개한 실제 기록이에요. 의학적 진단이 아니에요. © FUNBOX STUDIO"}</p>`;
     return c;
   }
 
-  g.HealthReport = { render, D, iso, addDays };
+  g.HealthReport = { render, compute, calendar, bars, hbars, D, iso, addDays, E, pct, wdIdx, diff, rng };
 })(typeof window !== "undefined" ? window : this);
-</script>
-<script>
-(function(){
-  const {D, iso, addDays} = HealthReport;
-  let seed = Date.now() % 100000;
-  const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const FEEL = ["어지러움","눈앞이 번쩍이고 시야가 흐려짐","손이 저리고 힘이 빠짐","잠깐 멍해짐","두통과 메스꺼움","침대에서 쉬다가 어지러움","운동 후 어지러움","이어폰 소리가 커서 귀가 먹먹하고 어지러움","화면 오래 보다가 멍해짐"];
-  const pick = a => a[Math.floor(R() * a.length)];
-  const t12 = h => h < 12 ? `오전 ${h || 12}:${String(Math.floor(R()*60)).padStart(2,"0")}` : `오후 ${h > 12 ? h - 12 : 12}:${String(Math.floor(R()*60)).padStart(2,"0")}`;
-  const rows = []; let boost = 0, missHist = [];
-  // 과거: 아픈 날만 적힌 사건 기록 (2024-01-01 ~ 2026-12-18)
-  for (let d = D("2024-01-01"); d < D("2026-12-19"); d = addDays(d, 1)) {
-    if (R() < (boost > 0 ? 0.06 : 0.035)) { const f = pick(FEEL); rows.push([iso(d), t12(pick([1,2,3,5,9,14,19,20,21,22,23])), "", "", "", f, R() < .4 ? `${1 + Math.floor(R()*5)}분` : "", f.includes("운동") ? "O(운동 후)" : ""]); boost = 3; }
-    else boost--;
+</script><script>/* 모던 대시보드. HealthReport.compute 결과로 그림. renderDashboard(el, rows, opt) */
+(function (g) {
+  const H = g.HealthReport, { E, pct, D, iso, addDays, wdIdx } = H;
+  const WD = "월화수목금토일";
+  const todayKST = () => D(new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10));
+
+  function ring(p, color, sub) {
+    const r = 44, c = 2 * Math.PI * r, v = Math.max(0, Math.min(1, p || 0));
+    return `<svg viewBox="0 0 110 110" class="ring"><circle cx="55" cy="55" r="${r}" class="ring-bg"/>
+<circle cx="55" cy="55" r="${r}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * v).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 55 55)"/>
+<text x="55" y="58" class="ring-num">${Math.round(v * 100)}%</text><text x="55" y="76" class="ring-sub">${sub}</text></svg>`;
   }
-  let today = D("2026-12-19");
-  function addDay(d) {
-    const sleep = Math.round((4.5 + R() * 4) * 10) / 10, medAm = R() > .1, medPm = R() > .1, ex = R() < .35;
-    missHist.push((!medAm) + (!medPm)); const miss7 = missHist.slice(-7).reduce((a, b) => a + b, 0);
-    const z = -3.2 + 0.55 * Math.max(0, 6 - sleep) + 0.45 * miss7 - 0.3 * ex; const sick = R() < 1 / (1 + Math.exp(-z));
-    const cond = Math.max(1, Math.min(5, Math.round(3.8 - 0.4 * Math.max(0, 6 - sleep) - (sick ? .8 : 0) + (R() - .5))));
-    if (R() > .1) rows.push([iso(d), "오후 12:30", String(sleep), medAm ? "O" : "X", String(cond), "", "", ""]);
-    if (R() > .12) rows.push([iso(d), sick ? t12(13 + Math.floor(R()*10)) : "오후 8:00", "", medPm ? "O" : "X", "", sick ? pick(FEEL) : "없음", sick ? `${1 + Math.floor(R()*5)}분` : "", ex ? "O" : "X"]);
+  function clock(hc) {
+    const mx = Math.max(1, ...Object.values(hc)), cx = 120, cy = 120, r0 = 38, r1 = 100;
+    let s = `<svg viewBox="0 0 240 240" class="clock"><circle cx="${cx}" cy="${cy}" r="${r1}" class="clock-bg"/>`;
+    for (let h = 0; h < 24; h++) {
+      const a0 = h / 24 * 2 * Math.PI - Math.PI / 2, a1 = (h + 1) / 24 * 2 * Math.PI - Math.PI / 2, v = hc[h] || 0, rr = r0 + (r1 - r0) * v / mx;
+      const pts = [[r0, a0], [rr, a0], [rr, a1], [r0, a1]].map(([R, A]) => `${(cx + R * Math.cos(A)).toFixed(1)},${(cy + R * Math.sin(A)).toFixed(1)}`).join(" ");
+      s += `<polygon points="${pts}" class="${h >= 18 || h < 6 ? "seg-night" : "seg-day"}" opacity="${v ? (0.35 + 0.65 * v / mx).toFixed(2) : 0.1}"><title>${h}시: ${v}건</title></polygon>`;
+    }
+    [0, 6, 12, 18].forEach(h => { const A = h / 24 * 2 * Math.PI - Math.PI / 2; s += `<text x="${(cx + (r1 + 12) * Math.cos(A)).toFixed(1)}" y="${(cy + (r1 + 12) * Math.sin(A) + 4).toFixed(1)}" class="clock-lab">${h}시</text>`; });
+    return s + `<text x="${cx}" y="${cy + 5}" class="clock-c">24시간</text></svg>`;
   }
-  for (let i = 0; i < 66; i++) { addDay(today); today = addDays(today, 1); }
-  const banner = `<div class="card" style="border-left:5px solid var(--accent)">이 페이지의 모든 기록은 <b>무작위로 만든 가상 데이터</b>예요. 실제 사람의 건강 기록이 아니에요.
-  <br><span class="live"><i></i>실시간 시뮬레이션: 몇 초마다 가상의 하루가 더해지고 통계, 예측, 머신러닝, 시뮬레이션이 다시 계산돼요.</span>
-  <button id="tog">멈춤</button> <button id="rst">처음부터</button></div>`;
-  let running = true, timer;
-  function draw() { HealthReport.render(document.getElementById("app"), rows, { today: addDays(today, -1), demo: true, n: 600, banner });
-    const t = document.getElementById("tog"); t.textContent = running ? "멈춤" : "계속"; t.onclick = () => { running = !running; draw(); };
-    document.getElementById("rst").onclick = () => location.reload(); }
-  function tick() { if (running) { addDay(today); today = addDays(today, 1); draw(); } }
-  draw(); timer = setInterval(tick, 4000);
+  function area(data) {
+    const k = Object.keys(data), v = k.map(x => data[x]); if (!k.length) return "";
+    const w = 640, h = 170, p = 22, mx = Math.max(1, ...v), X = i => p + (w - 2 * p) * (k.length < 2 ? .5 : i / (k.length - 1)), Y = x => h - p - (h - 2 * p) * x / mx;
+    const ln = v.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join(" "), ev = Math.max(1, Math.ceil(k.length / 8));
+    let s = `<svg viewBox="0 0 ${w} ${h + 12}" class="chart"><defs><linearGradient id="ag" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".4"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>`;
+    s += `<path d="${ln} L${X(k.length - 1).toFixed(1)},${h - p} L${X(0).toFixed(1)},${h - p} Z" fill="url(#ag)"/><path d="${ln}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>`;
+    v.forEach((x, i) => { s += `<circle cx="${X(i).toFixed(1)}" cy="${Y(x).toFixed(1)}" r="3" fill="var(--accent)"><title>${k[i]}: ${x}건</title></circle>`; if (i % ev === 0 || i === k.length - 1) s += `<text x="${X(i).toFixed(1)}" y="${h + 8}" class="l">${k[i]}</text>`; });
+    return s + "</svg>";
+  }
+  function meters(data, cls) {
+    const it = Object.entries(data).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...it.map(x => x[1]));
+    return `<div class="meters">${it.map(([k, v]) => `<div class="meter"><div class="mrow"><span>${E(k)}</span><b>${v}건</b></div><div class="mbar ${cls || ""}"><i style="width:${(100 * v / mx).toFixed(0)}%"></i></div></div>`).join("")}</div>`;
+  }
+  function wdBars(wd) {
+    const mx = Math.max(1, ...Object.values(wd));
+    return `<div class="wd">${[...WD].map(d => `<div class="wdc"><div class="wdb"><i style="height:${(100 * wd[d] / mx).toFixed(0)}%" class="${d === "토" || d === "일" ? "we" : ""}"></i></div><b>${wd[d]}</b><span>${d}</span></div>`).join("")}</div>`;
+  }
+  function timeline(events) {
+    const ev = events.filter(e => e.d).sort((a, b) => b.d - a.d || (b.h || 0) - (a.h || 0)).slice(0, 5);
+    return `<ol class="tl">${ev.map(e => `<li><div class="tl-d">${e.d.getUTCMonth() + 1}/${e.d.getUTCDate()}<small>${WD[wdIdx(e.d)]}${e.h != null ? " · " + e.h + "시" : ""}</small></div><div class="tl-t">${E(e.feel)}${e.dur ? `<small>${E(e.dur)}</small>` : ""}</div></li>`).join("")}</ol>`;
+  }
+  // 기록 사이 간격: 지금까지 간격 분포와 오늘의 위치
+  function gapsHtml(c) {
+    const B = [["1일", 1, 1], ["2~3일", 2, 3], ["4~7일", 4, 7], ["8~14일", 8, 14], ["15~30일", 15, 30], ["31~60일", 31, 60], ["61일 이상", 61, 1e9]];
+    const cnt = B.map(([, a, b]) => c.gaps.filter(x => x >= a && x <= b).length), mx = Math.max(1, ...cnt), n = c.gaps.length || 1;
+    const sn = c.since, cur = sn == null ? -1 : B.findIndex(([, a, b]) => sn >= a && sn <= b);
+    const longer = sn == null ? null : c.gaps.filter(x => x > sn).length / n;
+    const left = sn == null ? [] : c.gaps.filter(x => x > sn), in7 = left.length ? left.filter(x => x <= sn + 7).length / left.length : null;
+    const rows = B.map(([l], i) => `<div class="gb ${i === cur ? "cur" : ""}"><span>${l}</span><div class="mbar"><i style="width:${(100 * cnt[i] / mx).toFixed(0)}%"></i></div><b>${Math.round(100 * cnt[i] / n)}%</b>${i === cur ? `<em>지금</em>` : ""}</div>`).join("");
+    const lead = sn == null ? "아직 비교할 기록이 없어요." : `마지막 기록 후 <b>${sn}일째</b>예요. 지금까지 간격 ${c.gaps.length}번 중 <b>${pct(longer)}</b>는 이보다 길었어요.`;
+    const tail = in7 == null ? "" : `<p class="note">${sn}일을 넘긴 간격만 보면, 그중 <b>${pct(in7)}</b>가 그 뒤 7일 안에 다음 기록이 생겼어요.</p>`;
+    return `<p class="lead">${lead}</p><div class="gaps">${rows}</div>${tail}<p class="note">간격의 가운데 값은 ${c.medGap == null ? "-" : c.medGap + "일"}이에요. 예전 기록은 아플 때만 적었으니 적지 않은 일이 있었다면 간격은 실제보다 길게 보일 수 있어요.</p>`;
+  }
+  function modelHtml(c) {
+    let s = "";
+    if (c.tm) {
+      const t = c.tm, mx = Math.max(...t.curve.map(x => x[1]));
+      s += `<div class="kpis two"><div class="kpi"><span>오늘 가능성</span><b>${pct(t.p)}</b></div><div class="kpi"><span>평소 하루 평균</span><b>${pct(t.base)}</b></div></div>
+<p class="sub">마지막 기록 후 며칠째인지에 따라</p><div class="curve">${t.curve.map(([d, v]) => `<div class="cv ${c.since != null && (c.since === d || (d === 1 && c.since < 1)) ? "cur" : ""}"><div class="cvb"><i style="height:${(100 * v / mx).toFixed(0)}%"></i></div><b>${pct(v)}</b><span>${d}일</span></div>`).join("")}</div>
+<p class="note">${t.n}일(기록한 날 ${t.pos}일)로 학습했어요. 예전엔 아플 때만 적었으니 빈 날은 "아마 없었음"으로 보고, 매일 기록을 시작한 뒤 빈 날은 빼요.</p>`;
+    }
+    const a = Math.min(100, Math.round(100 * c.nLab / 60)), b = Math.min(100, Math.round(100 * c.nLabSick / 5));
+    s += c.ml ? `<div class="mrow"><span>매일 기록 모델 오늘 가능성</span><b>${c.ml.p == null ? "-" : pct(c.ml.p)}</b></div>`
+      : `<p class="sub">수면·약·컨디션 모델 준비 중</p><div class="mrow"><span>학습할 날</span><b>${c.nLab}/60일</b></div><div class="mbar"><i style="width:${a}%"></i></div><div class="mrow"><span>그중 증상 있는 날</span><b>${c.nLabSick}/5일</b></div><div class="mbar warn"><i style="width:${b}%"></i></div>`;
+    return s;
+  }
+  function evalHtml(c) {
+    if (!c.tm) return "";
+    const e = c.tm.eval, m = e.model, v = e.avg, lift = m.top / Math.max(1e-6, m.rate);
+    const row = (k, a, b, better, help) => `<tr><th>${k}<small>${help}</small></th><td class="${better ? "good" : ""}">${a}</td><td>${b}</td></tr>`;
+    return `<div class="kpis three"><div class="kpi"><span>위험 상위 20% 날이 잡은 기록</span><b>${pct(m.cap)}</b><em>찍으면 20%</em></div>
+<div class="kpi"><span>그 날들의 실제 기록 비율</span><b>${(m.top * 100).toFixed(1)}%</b><em>평균 ${(m.rate * 100).toFixed(1)}%의 ${lift.toFixed(1)}배</em></div>
+<div class="kpi"><span>확률 오차(Brier)</span><b>${m.brier.toFixed(3)}</b><em>평균만 쓰면 ${v.brier.toFixed(3)}</em></div></div>
+<table class="ev"><thead><tr><th></th><th>이 모델</th><th>평균만 쓰기</th></tr></thead><tbody>
+${row("상위 20% 날이 잡은 기록", pct(m.cap), "20%", m.cap > 0.2, "높을수록 좋아요")}
+${row("상위 20% 날의 기록 비율", (m.top * 100).toFixed(1) + "%", (v.top * 100).toFixed(1) + "%", m.top > v.top, "높을수록 좋아요")}
+${row("확률 오차 Brier", m.brier.toFixed(3), v.brier.toFixed(3), m.brier < v.brier, "낮을수록 좋아요")}
+${row("구분력 AUC", m.auc == null ? "-" : m.auc.toFixed(2), "0.50", m.auc > 0.5, "0.5는 찍기, 1.0은 완벽")}
+</tbody></table>
+<p class="note">앞의 절반 기간으로 배우고, 뒤의 절반(${e.nTest}일, 기록 ${e.posTest}일)을 5번에 나눠 미래처럼 맞혀 본 결과예요. 시트가 바뀌면 다시 계산돼요. 지금은 기록 날짜만으로 예측해서 한계가 있고, 수면·약·컨디션이 쌓이면 더 좋아질 수 있어요.</p>`;
+  }
+  function render(el, rows, opt = {}) {
+    const today = opt.today || todayKST(), c = H.compute(rows, today, 200), cal = H.calendar(c, today);
+    const lv = { "높음": ["var(--danger)", "danger"], "조금 높음": ["var(--warn)", "warn"], "보통": ["var(--ok)", "ok"] }[c.level] || ["var(--accent)", "ok"];
+    const ym = d => `${d.getUTCFullYear() % 100}.${d.getUTCMonth() + 1}`, pm = addDays(D(iso(today).slice(0, 8) + "01"), -1);
+    const mNow = c.monthly[ym(today)] || 0, mPrev = c.monthly[ym(pm)] || 0;
+    const reason = c.flags.length ? c.flags.map(E).join(" · ") : "오늘은 눈에 띄는 신호가 기록되지 않았어요";
+    const now = new Date(Date.now() + 9 * 3600000).toISOString().slice(11, 16);
+    const situ = [];
+    if (c.ctx["침대·누움·잠"]) situ.push(["누워 있을 때·잠들 무렵", `${c.ctx["침대·누움·잠"]}건으로 가장 많아요. 침대 주변 모서리 있는 물건을 치워 두면 좋아요.`]);
+    if (c.ctx["화면 시청"]) situ.push(["화면 오래 보기", `${c.ctx["화면 시청"]}건. 늦은 밤이나 엎드려서 오래 볼 때는 중간에 쉬어요.`]);
+    if (c.ctx["이어폰·헤드셋·큰 소리"]) situ.push(["이어폰·큰 소리", `${c.ctx["이어폰·헤드셋·큰 소리"]}건. 음량은 낮게, 양쪽 균형 있게.`]);
+    if (c.ctx["운동 중·후"]) situ.push(["운동 중·후", `${c.ctx["운동 중·후"]}건. 강도는 서서히, 이상하면 바로 멈추고 앉아요.`]);
+    situ.push(["샤워·높은 곳·운전", "문 잠그지 않기, 혼자 높은 곳 피하기. 운전은 선생님과 상의해요."]);
+
+    el.innerHTML = `
+<header class="top"><div><h1>건강 기록 대시보드</h1><p class="muted">${iso(today)} (${WD[wdIdx(today)]}) · 기록 ${c.events.length}건 · ${now} 기준</p></div>
+<div class="topr"><span class="live"><i></i>시트와 연결됨</span>${opt.onRefresh ? `<button id="rf">새로고침</button>` : ""}</div></header>
+
+<section class="hero ${lv[1]}">
+  <div class="hero-l"><span class="tag">오늘·내일 주의 정도</span><div class="lv">${E(c.level)}</div><p>${reason}</p>
+  <p class="hint">많이 기록된 시각 <b>${c.topHours.map(h => h + "시").join(" · ")}</b> · 저녁~새벽 비율 <b>${pct(c.night)}</b></p></div>
+  <div class="hero-r">${ring(c.pNext3, lv[0], "3일 안")}</div>
+</section>
+
+<section class="kpis">
+  <div class="kpi"><span>마지막 기록 후</span><b>${c.since == null ? "-" : c.since + "일"}</b></div>
+  <div class="kpi"><span>이번 달 기록</span><b>${mNow}건</b><em>지난달 ${mPrev}건</em></div>
+  <div class="kpi"><span>기록 사이 간격</span><b>${c.medGap == null ? "-" : c.medGap + "일"}</b><em>가운데 값</em></div>
+  <div class="kpi"><span>3일 안에 다시 온 비율</span><b>${pct(c.within3)}</b></div>
+</section>
+
+<section class="sos"><b>바로 119</b><span>발작 5분 이상 · 깨어나지 않고 연달아 · 숨쉬기 힘듦 · 머리를 다침 · 한쪽 마비나 말이 어눌함 · 물속 · 처음 겪는 증상</span></section>
+
+<div class="grid2">
+  <section class="card"><h2>오늘은 어디쯤일까</h2>${gapsHtml(c)}</section>
+  <section class="card"><h2>머신러닝 예측</h2>${modelHtml(c)}</section>
+</div>
+
+<div class="grid2">
+  <section class="card"><h2>하루 중 언제</h2>${clock(c.hourCnt)}<p class="note">진한 색은 저녁·밤·새벽(18~6시)이에요.</p></section>
+  <section class="card"><h2>요일별</h2>${wdBars(c.wd)}<h2 class="mt">어떤 느낌이었나</h2>${meters(c.kw)}</section>
+</div>
+
+<section class="card"><h2>예측 성능 평가</h2>${evalHtml(c)}</section>
+
+<section class="card"><h2>월별 추세</h2>${area(c.monthly)}</section>
+
+<div class="grid2">
+  <section class="card"><h2>어떤 상황이었나</h2>${meters(c.ctx, "warn")}</section>
+  <section class="card"><h2>최근 기록</h2>${timeline(c.events)}</section>
+</div>
+
+<section class="card"><h2>날짜별 상태 · 최근 1년</h2>
+<div class="lgs"><span><i style="background:var(--danger)"></i>증상 기록 ${cal.cnt.sick}일</span><span><i style="background:var(--ok)"></i>답함·아프지 않음 ${cal.cnt.ok}일</span><span><i style="background:var(--unk)"></i>기록 없음 ${cal.cnt.unknown}일</span></div>
+${cal.svg}<p class="note">2026-12-19 전에는 아픈 날만 적었어요.</p></section>
+
+<section class="card"><h2>조심하면 좋은 상황</h2><ul class="situ">${situ.map(([t, d]) => `<li><b>${E(t)}</b><small>${E(d)}</small></li>`).join("")}</ul></section>
+
+<footer>진단이 아니라 담당 선생님과 상의할 참고 자료예요. 기록된 순간만 있어 "이럴 때 많이 기록됐다"는 뜻이지 원인이라는 뜻은 아니에요. 평소보다 잦아지거나 강해지면 병원에 먼저 연락해 보세요.<br>기록한 사람의 동의로 공개한 실제 기록 · © FUNBOX STUDIO</footer>`;
+    if (opt.onRefresh) el.querySelector("#rf").onclick = opt.onRefresh;
+    return c;
+  }
+  g.renderDashboard = render;
+})(typeof window !== "undefined" ? window : this);
+</script><script>(function () {
+  var CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTRRurfxEqnQbs24ppc20TTosQuQUCJQrgnj9q2KYw4Cy_VkqihcFpFB273MhrPqGeXe1scCr0746-a/pub?gid=1714456360__CSV_URL__single=true__CSV_URL__output=csv";
+  function parseCSV(t) { var rows = [], r = [], f = "", q = false; for (var i = 0; i < t.length; i++) { var c = t[i];
+    if (q) { if (c == '"') { if (t[i + 1] == '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c == '"') q = true; else if (c == ",") { r.push(f); f = ""; } else if (c == "\n") { r.push(f); rows.push(r); r = []; f = ""; } else if (c != "\r") f += c; }
+    if (f || r.length) { r.push(f); rows.push(r); } return rows; }
+  var app = document.getElementById("app");
+  function load() {
+    fetch(CSV_URL + (CSV_URL.indexOf("?") > -1 ? "&" : "?") + "t=" + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (t) { renderDashboard(app, parseCSV(t).slice(1), { onRefresh: load }); })
+      .catch(function (e) { app.innerHTML = '<p class="muted">시트를 읽지 못했어요 (' + String(e.message).replace(/</g, "&lt;") + '). 잠시 뒤 다시 열어 주세요.</p>'; });
+  }
+  load(); setInterval(load, 300000);
 })();
 </script></body></html>
