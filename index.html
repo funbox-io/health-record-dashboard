@@ -40,6 +40,11 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
 .curve{display:flex;gap:6px;align-items:flex-end}.cv{flex:1;display:flex;flex-direction:column;align-items:center;font-size:11px}.cvb{width:100%;height:70px;display:flex;align-items:flex-end;background:var(--bg);border-radius:6px;overflow:hidden}.cvb i{width:100%;background:color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:6px 6px 0 0}.cv.cur .cvb i{background:var(--accent)}.cv.cur b{color:var(--accent)}.cv span{color:var(--muted)}
 .ev{width:100%;border-collapse:collapse;font-size:13px}.ev th,.ev td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}.ev th:first-child{text-align:left;font-weight:600}.ev th small{display:block;font-weight:400;color:var(--muted);font-size:11px}.ev thead th{color:var(--muted);font-weight:600;font-size:12px}.ev td.good{color:var(--ok);font-weight:700}
 @media (max-width:760px){.kpis.three{grid-template-columns:1fr}}
+
+.period{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}.pin{display:flex;gap:10px}.pin label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:4px}
+.pin input{font:inherit;font-size:14px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px;color-scheme:light dark}
+.seg{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:12px}.seg button{border:0;background:transparent;padding:6px 10px;border-radius:9px}.seg button.on{background:var(--card);box-shadow:var(--shadow);font-weight:700}
+.pres{display:flex;align-items:baseline;gap:12px;margin:18px 0 4px}.pres b{font-size:44px;font-weight:800;letter-spacing:-.03em;color:var(--accent);line-height:1}.pres span{color:var(--muted);font-size:14px}
 </style></head><body><main id="app"><p class="muted">불러오는 중…</p></main><script>/* 건강 기록 리포트: 시트의 줄(8칸 문자열 배열)로 HTML을 만들어 element에 그림.
    renderReport(el, rows, {today: Date, demo: bool, n: 시뮬레이션 횟수})
    결과는 진단이 아니라 담당 의사와 상의할 참고 자료. */
@@ -226,10 +231,29 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
       const f = fitIso(S, Y), pos = Y.reduce((a, b) => a + b, 0);
       const sNow = since == null ? 120 : Math.min(120, since);
       const curve = [1, 2, 3, 5, 7, 14, 30, 60].map(x => [x, f(x)]);
-      tm = { n, pos, p: f(sNow), pTom: f(Math.min(120, sNow + 1)), base: pos / n, eval: { model: eIso, avg: eAvg, nTest: ys.length, posTest: ys.reduce((a, b) => a + b, 0) }, curve };
+      tm = { n, pos, f, sNow, p: f(sNow), pTom: f(Math.min(120, sNow + 1)), base: pos / n, eval: { model: eIso, avg: eAvg, nTest: ys.length, posTest: ys.reduce((a, b) => a + b, 0) }, curve };
     }
     return { events, daily, evDays, state, knownT, hourCnt, night, topHours, wd, medGap, within3, kw, ctx, monthly, pAfter3, pBase3, pNext3,
       base, since, flags, level, simDay, simDist, pZero, expC, nLab, nLabSick, ml, tm, gaps, todayRows, nDaily: new Set(daily.map(r => iso(r.d))).size };
+  }
+
+  // 기간 예측: from~to(포함) 동안 기록이 한 번 이상 생길 확률. 오늘부터 하루씩, 기록이 생기면 "마지막 기록 후 일수"가 다시 시작.
+  function windowProb(c, today, from, to) {
+    if (!c.tm) return null;
+    const f = c.tm.f; let st = { [c.tm.sNow]: 1 }, none = null;
+    const end = diff(to, today);
+    for (let i = 0; i <= end; i++) {
+      const inWin = i >= diff(from, today), nx = {};
+      if (inWin && none === null) none = 0;
+      for (const k in st) {
+        const s = +k, m = st[k], p = f(s);
+        if (!inWin) nx[1] = (nx[1] || 0) + m * p;           // 기간 전 기록은 다음 날을 1일째로 만듦
+        const n2 = Math.min(120, s + 1); nx[n2] = (nx[n2] || 0) + m * (1 - p);
+      }
+      st = nx;
+    }
+    const left = Object.values(st).reduce((a, b) => a + b, 0);   // 기간 안에서 한 번도 안 생긴 확률
+    return 1 - left;
   }
 
   function calendar(c, today) {
@@ -328,7 +352,7 @@ ${cal.svg}
     return c;
   }
 
-  g.HealthReport = { render, compute, calendar, bars, hbars, D, iso, addDays, E, pct, wdIdx, diff, rng };
+  g.HealthReport = { render, compute, windowProb, calendar, bars, hbars, D, iso, addDays, E, pct, wdIdx, diff, rng };
 })(typeof window !== "undefined" ? window : this);
 </script><script>/* 모던 대시보드. HealthReport.compute 결과로 그림. renderDashboard(el, rows, opt) */
 (function (g) {
@@ -388,7 +412,7 @@ ${cal.svg}
   }
   function modelHtml(c) {
     let s = "";
-    if (c.tm) s += `<div class="kpis two"><div class="kpi"><span>오늘</span><b>${pct(c.tm.p)}</b></div><div class="kpi"><span>내일</span><b>${pct(c.tm.pTom)}</b></div></div>
+    if (c.tm) s += `<div class="kpis two"><div class="kpi"><span>오늘</span><b>${pct(c.tm.p)}</b></div><div class="kpi"><span>내일</span><b>${pct(H.windowProb(c, c._today, addDays(c._today, 1), addDays(c._today, 1)))}</b></div></div>
 <p class="note">평소 하루 평균은 ${pct(c.tm.base)}예요. 새로 기록하면 바로 다시 계산돼요.</p>`;
     if (c.ml) s += `<div class="mrow"><span>수면·약·컨디션 모델 오늘</span><b>${c.ml.p == null ? "-" : pct(c.ml.p)}</b></div>`;
     return s;
@@ -409,7 +433,7 @@ ${row("구분력 AUC", m.auc == null ? "-" : m.auc.toFixed(2), "0.50", m.auc > 0
 <p class="note">앞의 절반 기간으로 배우고, 뒤의 절반(${e.nTest}일, 기록 ${e.posTest}일)을 5번에 나눠 미래처럼 맞혀 본 결과예요. 시트가 바뀌면 다시 계산돼요. 지금은 기록 날짜만으로 예측해서 한계가 있고, 수면·약·컨디션이 쌓이면 더 좋아질 수 있어요.</p>`;
   }
   function render(el, rows, opt = {}) {
-    const today = opt.today || todayKST(), c = H.compute(rows, today, 200), cal = H.calendar(c, today);
+    const today = opt.today || todayKST(), c = H.compute(rows, today, 200), cal = H.calendar(c, today); c._today = today;
     const lv = { "높음": ["var(--danger)", "danger"], "조금 높음": ["var(--warn)", "warn"], "보통": ["var(--ok)", "ok"] }[c.level] || ["var(--accent)", "ok"];
     const ym = d => `${d.getUTCFullYear() % 100}.${d.getUTCMonth() + 1}`, pm = addDays(D(iso(today).slice(0, 8) + "01"), -1);
     const mNow = c.monthly[ym(today)] || 0, mPrev = c.monthly[ym(pm)] || 0;
@@ -446,6 +470,12 @@ ${row("구분력 AUC", m.auc == null ? "-" : m.auc.toFixed(2), "0.50", m.auc > 0
   <section class="card"><h2>증상 가능성 예측</h2>${modelHtml(c)}</section>
 </div>
 
+<section class="card"><h2>기간 예측</h2>
+${c.tm ? `<div class="period"><div class="pin"><label>시작<input type="date" id="pf"></label><label>끝<input type="date" id="pt"></label></div>
+<div class="seg" id="pq">${[7, 14, 30, 90].map(d => `<button data-d="${d}" class="${d === 7 ? "on" : ""}">앞으로 ${d}일</button>`).join("")}</div></div>
+<div class="pres"><b id="pr">-</b><span id="pd"></span></div>
+<p class="note">고른 기간에 기록이 한 번이라도 생길 가능성이에요. 지금까지 기록 간격으로 하루씩 계산하고, 기간 전에 기록이 생길 수 있는 것까지 넣었어요. 새로 기록하면 다시 계산돼요.</p>` : `<p class="note">예측할 만큼 기록이 아직 없어요.</p>`}</section>
+
 <div class="grid2">
   <section class="card"><h2>하루 중 언제</h2>${clock(c.hourCnt)}<p class="note">진한 색은 저녁·밤·새벽(18~6시)이에요.</p></section>
   <section class="card"><h2>요일별</h2>${wdBars(c.wd)}<h2 class="mt">어떤 느낌이었나</h2>${meters(c.kw)}</section>
@@ -466,6 +496,21 @@ ${cal.svg}<p class="note">2026-12-19 전에는 아픈 날만 적었어요.</p></
 
 <footer>진단이 아니라 담당 선생님과 상의할 참고 자료예요. 기록된 순간만 있어 "이럴 때 많이 기록됐다"는 뜻이지 원인이라는 뜻은 아니에요. 평소보다 잦아지거나 강해지면 병원에 먼저 연락해 보세요.<br>기록한 사람의 동의로 공개한 실제 기록 · © FUNBOX STUDIO</footer>`;
     if (opt.onRefresh) el.querySelector("#rf").onclick = opt.onRefresh;
+    if (c.tm) {
+      const pf = el.querySelector("#pf"), pt = el.querySelector("#pt"), mn = iso(today), mx = iso(addDays(today, 365));
+      [pf, pt].forEach(x => { x.min = mn; x.max = mx; });
+      const show = () => {
+        let a = pf.value ? D(pf.value) : today, b = pt.value ? D(pt.value) : a;
+        if (a < today) a = today; if (b < a) { b = a; pt.value = iso(b); }
+        const p = H.windowProb(c, today, a, b), n = H.diff(b, a) + 1;
+        el.querySelector("#pr").textContent = pct(p);
+        el.querySelector("#pd").textContent = `${a.getUTCMonth() + 1}/${a.getUTCDate()} ~ ${b.getUTCMonth() + 1}/${b.getUTCDate()} · ${n}일 동안`;
+      };
+      const quick = d => { pf.value = iso(addDays(today, 1)); pt.value = iso(addDays(today, d)); show(); };
+      el.querySelectorAll("#pq button").forEach(bt => bt.onclick = () => { el.querySelectorAll("#pq button").forEach(x => x.classList.toggle("on", x === bt)); quick(+bt.dataset.d); });
+      [pf, pt].forEach(x => x.onchange = () => { el.querySelectorAll("#pq button").forEach(y => y.classList.remove("on")); show(); });
+      quick(7);
+    }
     return c;
   }
   g.renderDashboard = render;
