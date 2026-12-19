@@ -59,7 +59,12 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
   const wdIdx = d => (d.getUTCDay() + 6) % 7;
   const pct = x => Math.round(x * 100) + "%";
 
-  function pdate(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); return m ? D(s) : null; }
+  function pdate(s) {   // 2026-12-19, 2026. 12. 19, 2026/12/19, 2026.12.19 모두 받음
+    const m = /^\s*(\d{4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})\s*\.?\s*$/.exec(s || "");
+    if (!m) return null;
+    const p = n => String(n).padStart(2, "0"), d = D(`${m[1]}-${p(m[2])}-${p(m[3])}`);
+    return isNaN(d) ? null : d;
+  }
   function ptime(s) {
     const half = /오전|새벽/.test(s) ? "오전" : /오후/.test(s) ? "오후" : null;
     const m = /(\d{1,2})(?::(\d{2}))?/.exec(s);
