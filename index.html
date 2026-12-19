@@ -479,7 +479,7 @@ ${cal.svg}<p class="note">2026-12-19 전에는 아픈 날만 적었어요.</p></
   g.renderDashboard = render;
 })(typeof window !== "undefined" ? window : this);
 </script><script>(function () {
-  var CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTRRurfxEqnQbs24ppc20TTosQuQUCJQrgnj9q2KYw4Cy_VkqihcFpFB273MhrPqGeXe1scCr0746-a/pub?gid=1714456360__CSV_URL__single=true__CSV_URL__output=csv";
+  var CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTRRurfxEqnQbs24ppc20TTosQuQUCJQrgnj9q2KYw4Cy_VkqihcFpFB273MhrPqGeXe1scCr0746-a/pub?gid=1714456360&single=true&output=csv";
   function parseCSV(t) { var rows = [], r = [], f = "", q = false; for (var i = 0; i < t.length; i++) { var c = t[i];
     if (q) { if (c == '"') { if (t[i + 1] == '"') { f += '"'; i++; } else q = false; } else f += c; }
     else if (c == '"') q = true; else if (c == ",") { r.push(f); f = ""; } else if (c == "\n") { r.push(f); rows.push(r); r = []; f = ""; } else if (c != "\r") f += c; }
