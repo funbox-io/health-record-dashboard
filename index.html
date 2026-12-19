@@ -226,7 +226,7 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
       const f = fitIso(S, Y), pos = Y.reduce((a, b) => a + b, 0);
       const sNow = since == null ? 120 : Math.min(120, since);
       const curve = [1, 2, 3, 5, 7, 14, 30, 60].map(x => [x, f(x)]);
-      tm = { n, pos, p: f(sNow), base: pos / n, eval: { model: eIso, avg: eAvg, nTest: ys.length, posTest: ys.reduce((a, b) => a + b, 0) }, curve };
+      tm = { n, pos, p: f(sNow), pTom: f(Math.min(120, sNow + 1)), base: pos / n, eval: { model: eIso, avg: eAvg, nTest: ys.length, posTest: ys.reduce((a, b) => a + b, 0) }, curve };
     }
     return { events, daily, evDays, state, knownT, hourCnt, night, topHours, wd, medGap, within3, kw, ctx, monthly, pAfter3, pBase3, pNext3,
       base, since, flags, level, simDay, simDist, pZero, expC, nLab, nLabSick, ml, tm, gaps, todayRows, nDaily: new Set(daily.map(r => iso(r.d))).size };
@@ -388,15 +388,9 @@ ${cal.svg}
   }
   function modelHtml(c) {
     let s = "";
-    if (c.tm) {
-      const t = c.tm, mx = Math.max(...t.curve.map(x => x[1]));
-      s += `<div class="kpis two"><div class="kpi"><span>오늘 가능성</span><b>${pct(t.p)}</b></div><div class="kpi"><span>평소 하루 평균</span><b>${pct(t.base)}</b></div></div>
-<p class="sub">마지막 기록 후 며칠째인지에 따라</p><div class="curve">${t.curve.map(([d, v]) => `<div class="cv ${c.since != null && (c.since === d || (d === 1 && c.since < 1)) ? "cur" : ""}"><div class="cvb"><i style="height:${(100 * v / mx).toFixed(0)}%"></i></div><b>${pct(v)}</b><span>${d}일</span></div>`).join("")}</div>
-<p class="note">${t.n}일(기록한 날 ${t.pos}일)로 학습했어요. 예전엔 아플 때만 적었으니 빈 날은 "아마 없었음"으로 보고, 매일 기록을 시작한 뒤 빈 날은 빼요.</p>`;
-    }
-    const a = Math.min(100, Math.round(100 * c.nLab / 60)), b = Math.min(100, Math.round(100 * c.nLabSick / 5));
-    s += c.ml ? `<div class="mrow"><span>매일 기록 모델 오늘 가능성</span><b>${c.ml.p == null ? "-" : pct(c.ml.p)}</b></div>`
-      : `<p class="sub">수면·약·컨디션 모델 준비 중</p><div class="mrow"><span>학습할 날</span><b>${c.nLab}/60일</b></div><div class="mbar"><i style="width:${a}%"></i></div><div class="mrow"><span>그중 증상 있는 날</span><b>${c.nLabSick}/5일</b></div><div class="mbar warn"><i style="width:${b}%"></i></div>`;
+    if (c.tm) s += `<div class="kpis two"><div class="kpi"><span>오늘</span><b>${pct(c.tm.p)}</b></div><div class="kpi"><span>내일</span><b>${pct(c.tm.pTom)}</b></div></div>
+<p class="note">평소 하루 평균은 ${pct(c.tm.base)}예요. 새로 기록하면 바로 다시 계산돼요.</p>`;
+    if (c.ml) s += `<div class="mrow"><span>수면·약·컨디션 모델 오늘</span><b>${c.ml.p == null ? "-" : pct(c.ml.p)}</b></div>`;
     return s;
   }
   function evalHtml(c) {
@@ -449,15 +443,13 @@ ${row("구분력 AUC", m.auc == null ? "-" : m.auc.toFixed(2), "0.50", m.auc > 0
 
 <div class="grid2">
   <section class="card"><h2>오늘은 어디쯤일까</h2>${gapsHtml(c)}</section>
-  <section class="card"><h2>머신러닝 예측</h2>${modelHtml(c)}</section>
+  <section class="card"><h2>증상 가능성 예측</h2>${modelHtml(c)}</section>
 </div>
 
 <div class="grid2">
   <section class="card"><h2>하루 중 언제</h2>${clock(c.hourCnt)}<p class="note">진한 색은 저녁·밤·새벽(18~6시)이에요.</p></section>
   <section class="card"><h2>요일별</h2>${wdBars(c.wd)}<h2 class="mt">어떤 느낌이었나</h2>${meters(c.kw)}</section>
 </div>
-
-<section class="card"><h2>예측 성능 평가</h2>${evalHtml(c)}</section>
 
 <section class="card"><h2>월별 추세</h2>${area(c.monthly)}</section>
 
