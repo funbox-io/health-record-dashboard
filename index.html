@@ -53,7 +53,7 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
 .big.ok{--c:var(--ok)}.big.warn{--c:var(--warn)}.big.danger{--c:var(--danger)}
 .big span{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700}.big span small{font-weight:400;color:var(--muted);font-size:12px}
 .big b{display:block;font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1.05;margin:6px 0 10px;color:var(--c)}.big .mbar i{background:var(--c)}
-.pred h2{margin-bottom:12px}.tw{overflow-x:auto}.vt td,.vt th{white-space:nowrap}.ev td b.good{color:var(--ok)}.dash .clock{max-width:300px}.dash .kpis{margin:0}
+.pred h2{margin-bottom:12px}.tw{overflow-x:auto}.vt td,.vt th{white-space:nowrap}.ev td b.good{color:var(--ok)}.vgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:16px}.vgrid .sub{margin:0 0 4px}.vgrid .ev{font-size:12px}.vgrid .ev th,.vgrid .ev td{padding:7px 6px}@media (max-width:1100px){.vgrid{grid-template-columns:1fr}}.dash .clock{max-width:300px}.dash .kpis{margin:0}
 .situ{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.seg{width:100%}.seg button{flex:1}.period{flex-direction:column;align-items:stretch}.pin label{flex:1}.pin input{width:100%}
 @media (max-width:1100px){.s4{grid-column:span 6}.s5,.s7,.s8,.m12{grid-column:1/-1}}
 @media (max-width:760px){main{padding:16px 12px 40px}.dash{gap:10px}.s4,.s5,.s7,.s8{grid-column:1/-1}.big b{font-size:40px}.bigs{gap:8px}.card{padding:16px}.hero{flex-direction:row;align-items:center;padding:18px 18px 18px 22px;gap:12px}.ring{width:92px}.lv{font-size:30px}.hint{font-size:12px}}
@@ -308,9 +308,24 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
           if (sickA[i]) lst = i; } }
       const cmp = (a, b) => { const yTr = Y.slice(0, a), yTe = Y.slice(a, b); if (!yTr.some(Boolean) || !yTe.length) return {};
         const r = { n: yTe.length, pos: yTe.reduce((s, v) => s + v, 0) };
-        for (const md of ["logit", "binned"]) { const f = fitLR(XS[md].slice(0, a), yTr, md); r[md] = metr(XS[md].slice(a, b).map(f), yTe); }
+        for (const md of ["logit", "binned"]) { const f = fitLR(XS[md].slice(0, a), yTr, md), ps = XS[md].slice(a, b).map(f); r[md] = metr(ps, yTe); r[md + "P"] = ps; }
         return r; };
       const valid = { walk: [0.4, 0.5, 0.6, 0.7, 0.8].map(q => Object.assign({ cut: q }, cmp(Math.floor(n * q), Math.min(n, Math.floor(n * (q + 0.2)))))), hold: cmp(first, n) };
+      if (valid.hold.logit) {   // 확률 오차, 위험 묶음(셋으로 나눔)별 예측과 실제, 다시 뽑기(1000번, 고정 시드)
+        const ys = Y.slice(first), pa = valid.hold.logitP, pb = valid.hold.binnedP, m = ys.length;
+        const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+        const ll = ps => -ps.reduce((s, p, i) => s + Math.log(Math.max(1e-12, ys[i] ? p : 1 - p)), 0) / m;
+        const mae = ps => ps.reduce((s, p, i) => s + Math.abs(p - ys[i]), 0) / m;
+        const cal = ps => { const o = ps.map((p, i) => [p, ys[i]]).sort((a, b) => a[0] - b[0]);
+          return [0, 1, 2].map(gi => { const sl = o.slice(Math.floor(m * gi / 3), Math.floor(m * (gi + 1) / 3)); return [mean(sl.map(x => x[0])), mean(sl.map(x => x[1]))]; }); };
+        const R = rng(20261220), dB = [], dA = [];
+        for (let bt = 0; bt < 1000; bt++) { const ix = ys.map(() => Math.floor(R() * m)), y2 = ix.map(i => ys[i]); if (!y2.some(Boolean)) continue;
+          const a2 = ix.map(i => pa[i]), b2 = ix.map(i => pb[i]), br = ps => ps.reduce((s, p, j) => s + (p - y2[j]) ** 2, 0) / m;
+          dB.push(br(b2) - br(a2)); dA.push(auc(b2, y2) - auc(a2, y2)); }
+        const qt = (a, t) => { const s = a.slice().sort((x, y) => x - y); return s[Math.round(t * (s.length - 1))]; };
+        valid.err = { ll: [ll(pa), ll(pb)], mae: [mae(pa), mae(pb)], mean: [mean(pa), mean(pb)], act: mean(ys), cal: [cal(pa), cal(pb)],
+          boot: { n: dB.length, pBrier: dB.filter(d => d < 0).length / dB.length, ciBrier: [qt(dB, 0.025), qt(dB, 0.975)], pAuc: dA.filter(d => d > 0).length / dA.length, ciAuc: [qt(dA, 0.025), qt(dA, 0.975)] } };
+      }
       const fh = fitLR(X, Y);
       const lastBefore = i => { for (let j = i - 1; j >= 0; j--) if (sickA[j]) return j; return -1; };
       const pToday = fh(featAt(sickA, T, lastBefore(T)));
@@ -528,9 +543,22 @@ ${cal.svg}
     const cell = (r, k, d, low) => { if (!r.logit) return "<td>-</td>"; const a = r.logit[k], b = r.binned[k], ok = a != null && b != null && (low ? b < a : b > a);
       return `<td>${f(a, d)} → <b class="${ok ? "good" : ""}">${f(b, d)}</b></td>`; };
     const row = (lab, r) => `<tr><th>${lab}</th><td>${r.n == null ? "-" : `${r.n}일 · ${r.pos}일`}</td>${cell(r, "auc", 2)}${cell(r, "prAuc", 3)}${cell(r, "f1", 3)}${cell(r, "brier", 4, true)}</tr>`;
+    const e = v.err, h = v.hold, pc = x => (x * 100).toFixed(1) + "%";
+    let ex = "";
+    if (e && h.logit) {
+      const r2 = (lab, a, b, d) => `<tr><th>${lab}</th><td>${a.toFixed(d)} → <b class="${b < a ? "good" : ""}">${b.toFixed(d)}</b></td></tr>`;
+      const calRow = (lab, cl) => `<tr><th>${lab}</th>${cl.map(([p, y]) => `<td>${pc(p)} / ${pc(y)}</td>`).join("")}</tr>`;
+      ex = `<div class="vgrid"><div><h3 class="sub">확률 오차 · 뒤 50%</h3><div class="tw"><table class="ev vt"><tbody>
+${r2("Brier", h.logit.brier, h.binned.brier, 4)}${r2("로그 손실", e.ll[0], e.ll[1], 3)}${r2("평균 절대 오차", e.mae[0], e.mae[1], 3)}
+<tr><th>평균 예측 (실제 ${pc(e.act)})</th><td>${pc(e.mean[0])} → <b class="${Math.abs(e.mean[1] - e.act) < Math.abs(e.mean[0] - e.act) ? "good" : ""}">${pc(e.mean[1])}</b></td></tr></tbody></table></div></div>
+<div><h3 class="sub">위험 묶음별 예측 / 실제</h3><div class="tw"><table class="ev vt"><thead><tr><th></th><th>낮음</th><th>중간</th><th>높음</th></tr></thead><tbody>${calRow("이전", e.cal[0])}${calRow("구간화", e.cal[1])}</tbody></table></div></div>
+<div><h3 class="sub">우연일 가능성 · ${e.boot.n}번 다시 뽑기</h3><div class="tw"><table class="ev vt"><tbody>
+<tr><th>구간화 Brier가 더 낮을 확률</th><td><b>${Math.round(e.boot.pBrier * 100)}%</b></td></tr><tr><th>Brier 차이 95% 범위</th><td>${e.boot.ciBrier.map(x => x.toFixed(4)).join(" ~ ")}</td></tr>
+<tr><th>구간화 ROC-AUC가 더 높을 확률</th><td><b>${Math.round(e.boot.pAuc * 100)}%</b></td></tr><tr><th>AUC 차이 95% 범위</th><td>${e.boot.ciAuc.map(x => x.toFixed(2)).join(" ~ ")}</td></tr></tbody></table></div></div></div>`;
+    }
     return `<div class="tw"><table class="ev vt"><thead><tr><th>학습 → 시험</th><th>시험 · 아픈 날</th><th>ROC-AUC</th><th>PR-AUC</th><th>F1</th><th>Brier</th></tr></thead><tbody>
-${v.walk.map(r => row(`앞 ${Math.round(r.cut * 100)}% → 다음 20%`, r)).join("")}${row("앞 50% → 뒤 50%", v.hold)}</tbody></table></div>
-<p class="note">칸마다 왼쪽은 이전 모델(구간 없음), 오른쪽은 지금 모델(구간화)이고, 초록색이 더 나은 쪽이에요. ROC-AUC·PR-AUC·F1은 높을수록, Brier는 낮을수록 좋아요. F1은 위험 상위 20% 날을 "아픔"으로 본 값이에요. 시트가 바뀌면 다시 계산돼요.</p>`;
+${v.walk.map(r => row(`앞 ${Math.round(r.cut * 100)}% → 다음 20%`, r)).join("")}${row("앞 50% → 뒤 50%", v.hold)}</tbody></table></div>${ex}
+<p class="note">칸마다 왼쪽은 이전 모델(구간 없음), 오른쪽은 지금 모델(구간화)이고, 초록색이 더 나은 쪽이에요. ROC-AUC·PR-AUC·F1은 높을수록, Brier·로그 손실·평균 절대 오차는 낮을수록 좋아요. F1은 위험 상위 20% 날을 "아픔"으로 본 값이에요. 위험 묶음은 각 모델의 예측값 순서로 시험 날을 셋으로 나눈 거예요. 다시 뽑기의 차이는 구간화에서 이전 모델을 뺀 값이고, 범위가 0을 걸치면 차이가 확실하지 않다는 뜻이에요. 시트가 바뀌면 다시 계산돼요.</p>`;
   }
   function evalHtml(c) {
     if (!c.tm) return "";
