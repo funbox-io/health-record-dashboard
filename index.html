@@ -220,6 +220,8 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
     }
     // 예측 모델: 로지스틱 회귀(L2, C=0.3). 그날 전까지의 기록만 씀 → 그날 기록이 생길 확률.
     // 특징: 마지막 증상 후 일수(log1p), 최근 7·30일 증상 일수, 최근 3·7·30일 심전도 횟수, 최근 7·30일 운동 횟수 (애플건강 탭).
+    // MODEL = "binned": 위 값을 구간으로 나눈 0/1 특징(2026-12-20부터). "logit"으로 바꾸면 이전 모델로 돌아감.
+    const MODEL = "binned";
     let tm = null;
     if (evDays.length >= 10) {
       const AH = Array.isArray(g.HealthAppleRaw) ? g.HealthAppleRaw : null;   // 애플건강 탭: [날짜, 항목, 시각, 횟수]
@@ -230,7 +232,7 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
         if (/심전도/.test(r[1] || "")) ecg[k] = (ecg[k] || 0) + n; else if (/운동/.test(r[1] || "")) wo[k] = (wo[k] || 0) + n;
       }
       const useAH = !!AH && (Object.keys(ecg).length + Object.keys(wo).length) > 0;
-      const FEAT = useAH ? ["마지막 증상 후 일수", "최근 7일 증상", "최근 30일 증상", "최근 3일 심전도", "최근 7일 심전도", "최근 30일 심전도", "최근 7일 운동", "최근 30일 운동"]
+      const FEAT = MODEL === "binned" ? ["경과 1일", "경과 2일", "경과 3일", "경과 4~7일", "경과 8~14일", "경과 15~30일", "경과 31~60일", "경과 61일+", "7일 증상 0", "7일 증상 1", "7일 증상 2+", "30일 증상 0", "30일 증상 1", "30일 증상 2", "30일 증상 3+"].concat(useAH ? ["30일 심전도 있음", "30일 운동 있음"] : []) : useAH ? ["마지막 증상 후 일수", "최근 7일 증상", "최근 30일 증상", "최근 3일 심전도", "최근 7일 심전도", "최근 30일 심전도", "최근 7일 운동", "최근 30일 운동"]
                          : ["마지막 증상 후 일수", "최근 7일 증상", "최근 30일 증상"];
       const t0 = evDays[0], T = diff(today, t0);              // 0..T (T = 오늘)
       const ecgA = new Float64Array(T + 2), woA = new Float64Array(T + 2), sickA = new Uint8Array(T + 2);
@@ -239,6 +241,13 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
       // sick: i일째 이전의 증상 기록(0/1 배열), lastS: i 이전 마지막 증상 날 인덱스(-1이면 없음 → 0)
       const featAt = (sick, i, lastS) => {
         const sn = lastS < 0 ? 0 : i - lastS;
+        if (MODEL === "binned") {   // 구간: (0,1] (1,2] (2,3] (3,7] (7,14] (14,30] (30,60] (60,∞)
+          const s7 = sumBack(sick, i, 7), s30 = sumBack(sick, i, 30), E = [0, 1, 2, 3, 7, 14, 30, 60, Infinity];
+          const xb = E.slice(1).map((b, j) => sn > E[j] && sn <= b ? 1 : 0);
+          xb.push(s7 === 0 ? 1 : 0, s7 === 1 ? 1 : 0, s7 >= 2 ? 1 : 0, s30 === 0 ? 1 : 0, s30 === 1 ? 1 : 0, s30 === 2 ? 1 : 0, s30 >= 3 ? 1 : 0);
+          if (useAH) xb.push(sumBack(ecgA, i, 30) > 0 ? 1 : 0, sumBack(woA, i, 30) > 0 ? 1 : 0);
+          return xb;
+        }
         const x = [Math.log1p(sn), sumBack(sick, i, 7), sumBack(sick, i, 30)];
         if (useAH) x.push(sumBack(ecgA, i, 3), sumBack(ecgA, i, 7), sumBack(ecgA, i, 30), sumBack(woA, i, 7), sumBack(woA, i, 30));
         return x;
@@ -254,7 +263,7 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
       const sig = z => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
       const fitLR = (Xs, Ys) => {   // 표준화 + L2(C=0.3) 로지스틱 회귀, 뉴턴법
         const n = Xs.length, k = Xs[0].length, mu = [], sd = [];
-        for (let j = 0; j < k; j++) { mu[j] = Xs.reduce((a, r) => a + r[j], 0) / n; const v = Xs.reduce((a, r) => a + (r[j] - mu[j]) ** 2, 0) / n; sd[j] = v > 1e-12 ? Math.sqrt(v) : 1; }
+        for (let j = 0; j < k; j++) { mu[j] = Xs.reduce((a, r) => a + r[j], 0) / n; const v = Xs.reduce((a, r) => a + (r[j] - mu[j]) ** 2, 0) / n; sd[j] = v > 1e-12 ? Math.sqrt(v) : 1; if (MODEL === "binned") { mu[j] = 0; sd[j] = 1; } }   // 구간 특징은 0/1 그대로
         const Z = Xs.map(r => r.map((v, j) => (v - mu[j]) / sd[j]).concat(1)), m = k + 1, lam = 1 / 0.3;
         let w = new Array(m).fill(0);
         for (let it = 0; it < 50; it++) {
@@ -282,9 +291,11 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
         while (i < o.length) { let j = i; while (j < o.length && o[j][0] === o[i][0]) { o[j][1] ? tp++ : fp++; j++; } const rc = tp / P; s += (rc - prevR) * tp / (tp + fp); prevR = rc; i = j; }
         return s; };
       const metr = (ps, ys) => { const n = ys.length, P = ys.reduce((a, b) => a + b, 0), th = ps.slice().sort((a, b) => b - a)[Math.max(0, Math.ceil(n * 0.2) - 1)];
-        const top = ps.map((p, i) => p >= th ? i : -1).filter(i => i >= 0), hit = top.reduce((a, i) => a + ys[i], 0);
+        const top = ps.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, Math.ceil(n * 0.2)).map(x => x[1]), hit = top.reduce((a, i) => a + ys[i], 0);   // 상위 20%: 정확히 k일
         const prec = top.length ? hit / top.length : 0, rec = P ? hit / P : 0;
+        const tn = n - P - (top.length - hit);
         return { brier: ps.reduce((a, p, i) => a + (p - ys[i]) ** 2, 0) / n, auc: auc(ps, ys), prAuc: ap(ps, ys), prec, rec, f1: prec + rec ? 2 * prec * rec / (prec + rec) : 0,
+          acc: (hit + tn) / n, bacc: (rec + (n - P ? tn / (n - P) : 0)) / 2,
           top: prec, cap: rec, rate: P / n }; };
       const n = X.length, first = Math.floor(n / 2), pos = Y.reduce((a, b) => a + b, 0);
       let evalM = null;
