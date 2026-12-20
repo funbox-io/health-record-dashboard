@@ -53,7 +53,7 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
 .big.ok{--c:var(--ok)}.big.warn{--c:var(--warn)}.big.danger{--c:var(--danger)}
 .big span{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700}.big span small{font-weight:400;color:var(--muted);font-size:12px}
 .big b{display:block;font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1.05;margin:6px 0 10px;color:var(--c)}.big .mbar i{background:var(--c)}
-.pred h2{margin-bottom:12px}.tw{overflow-x:auto}.vt td,.vt th{white-space:nowrap}.ev td b.good{color:var(--ok)}.vgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:16px}.vgrid .sub{margin:0 0 4px}.vgrid .ev{font-size:12px}.vgrid .ev th,.vgrid .ev td{padding:7px 6px}@media (max-width:1100px){.vgrid{grid-template-columns:1fr}}.dash .clock{max-width:300px}.dash .kpis{margin:0}
+.pred h2{margin-bottom:12px}.tw{overflow-x:auto}.vt td,.vt th{white-space:nowrap}.ev td b.good{color:var(--ok)}.inten{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:12px;padding:10px 14px;background:var(--bg);border-radius:12px;font-size:13px;font-weight:600}.inten b{font-size:22px;font-weight:800;color:var(--danger)}.vgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:16px}.vgrid .sub{margin:0 0 4px}.vgrid .ev{font-size:12px}.vgrid .ev th,.vgrid .ev td{padding:7px 6px}@media (max-width:1100px){.vgrid{grid-template-columns:1fr}}.dash .clock{max-width:300px}.dash .kpis{margin:0}
 .situ{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.seg{width:100%}.seg button{flex:1}.period{flex-direction:column;align-items:stretch}.pin label{flex:1}.pin input{width:100%}
 @media (max-width:1100px){.s4{grid-column:span 6}.s5,.s7,.s8,.m12{grid-column:1/-1}}
 @media (max-width:760px){main{padding:16px 12px 40px}.dash{gap:10px}.s4,.s5,.s7,.s8{grid-column:1/-1}.big b{font-size:40px}.bigs{gap:8px}.card{padding:16px}.hero{flex-direction:row;align-items:center;padding:18px 18px 18px 22px;gap:12px}.ring{width:92px}.lv{font-size:30px}.hint{font-size:12px}}
@@ -121,11 +121,11 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
   function compute(rows, today, N) {
     const daily = [], events = [];
     for (const r0 of rows) {
-      const r = (r0.concat(["", "", "", "", "", "", "", ""])).slice(0, 8).map(x => String(x == null ? "" : x).trim());
+      const r = (r0.concat(["", "", "", "", "", "", "", "", ""])).slice(0, 9).map(x => String(x == null ? "" : x).trim());
       if (!r.some(x => x)) continue;
-      const [ds, ts, sleep, med, cond, feel, dur, ex] = r;
+      const [ds, ts, sleep, med, cond, feel, dur, ex, inten] = r;   // inten: I열 강도(1~5)
       const d = pdate(ds), [h, half] = ptime(ts);
-      const rec = { d, h, half, sleep: num(sleep), med, cond: num(cond), feel, dur, ex };
+      const rec = { d, h, half, sleep: num(sleep), med, cond: num(cond), feel, dur, ex, inten: num(inten) };
       if (d && iso(d) >= DAILY_START && d <= today) daily.push(rec);
       if (feel && feel !== "없음" && (!d || d <= today)) events.push(rec);
     }
@@ -533,6 +533,12 @@ ${cal.svg}
     const box = (k, d, p) => `<div class="big ${lvl(p)}"><span>${k}<small>${d.getUTCMonth() + 1}/${d.getUTCDate()} (${WD[wdIdx(d)]})</small></span><b>${pct(p)}</b><div class="mbar"><i style="width:${Math.min(100, Math.round(p * 250))}%"></i></div></div>`;
     let s = `<div class="bigs">${box("오늘", t, pT)}${box("내일", addDays(t, 1), pM)}</div>
 <p class="note">평소 하루 평균은 ${pct(c.tm.base)}예요. 증상 이력${c.tm.useAH ? "과 애플건강(심전도·운동)" : ""}으로 계산하고, 새로 기록하면 바로 다시 계산돼요.</p>`;
+    // 강도: 강도(1~5)가 10번 이상 쌓이면 4~5점 비율, 그 전에는 증상 글의 강한 증상 낱말 비율
+    const STRONG = /대발작|기절|의식 ?잃|의식을 잃|의식 날아|기억 안|기억 잃|기억 상실|경련|간질/;
+    const rated = c.events.filter(e => e.inten != null && e.inten >= 1 && e.inten <= 5), useR = rated.length >= 10;
+    const pool = useR ? rated : c.events, k = useR ? rated.filter(e => e.inten >= 4).length : c.events.filter(e => STRONG.test(e.feel)).length;
+    if (pool.length) s += `<div class="inten"><span>아프면 강하게 올 가능성</span><b>약 ${Math.round(100 * k / pool.length)}%</b></div>
+<p class="note">${useR ? `강도를 적은 ${pool.length}번 중 ${k}번이 4~5점이었어요.` : `지난 기록 ${pool.length}번 중 ${k}번이 기절·대발작·의식 잃음 같은 강한 증상이었어요.`} 아직 예측이 아니라 지난 기록 기준 비율이에요.</p>`;
     if (c.ml) s += `<div class="mrow"><span>수면·약·컨디션 모델 오늘</span><b>${c.ml.p == null ? "-" : pct(c.ml.p)}</b></div>`;
     return s;
   }
