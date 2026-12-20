@@ -53,7 +53,7 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
 .big.ok{--c:var(--ok)}.big.warn{--c:var(--warn)}.big.danger{--c:var(--danger)}
 .big span{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700}.big span small{font-weight:400;color:var(--muted);font-size:12px}
 .big b{display:block;font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1.05;margin:6px 0 10px;color:var(--c)}.big .mbar i{background:var(--c)}
-.pred h2{margin-bottom:12px}.dash .clock{max-width:300px}.dash .kpis{margin:0}
+.pred h2{margin-bottom:12px}.tw{overflow-x:auto}.vt td,.vt th{white-space:nowrap}.ev td b.good{color:var(--ok)}.dash .clock{max-width:300px}.dash .kpis{margin:0}
 .situ{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.seg{width:100%}.seg button{flex:1}.period{flex-direction:column;align-items:stretch}.pin label{flex:1}.pin input{width:100%}
 @media (max-width:1100px){.s4{grid-column:span 6}.s5,.s7,.s8,.m12{grid-column:1/-1}}
 @media (max-width:760px){main{padding:16px 12px 40px}.dash{gap:10px}.s4,.s5,.s7,.s8{grid-column:1/-1}.big b{font-size:40px}.bigs{gap:8px}.card{padding:16px}.hero{flex-direction:row;align-items:center;padding:18px 18px 18px 22px;gap:12px}.ring{width:92px}.lv{font-size:30px}.hint{font-size:12px}}
@@ -239,9 +239,9 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
       for (let i = 0; i <= T; i++) { const k = iso(addDays(t0, i)); ecgA[i] = ecg[k] || 0; woA[i] = wo[k] || 0; sickA[i] = sickSet.has(k) ? 1 : 0; }
       const sumBack = (A, i, w) => { let s = 0; for (let j = Math.max(0, i - w); j < i; j++) s += A[j] || 0; return s; };   // 미래 날은 0
       // sick: i일째 이전의 증상 기록(0/1 배열), lastS: i 이전 마지막 증상 날 인덱스(-1이면 없음 → 0)
-      const featAt = (sick, i, lastS) => {
+      const featAt = (sick, i, lastS, mode = MODEL) => {
         const sn = lastS < 0 ? 0 : i - lastS;
-        if (MODEL === "binned") {   // 구간: (0,1] (1,2] (2,3] (3,7] (7,14] (14,30] (30,60] (60,∞)
+        if (mode === "binned") {   // 구간: (0,1] (1,2] (2,3] (3,7] (7,14] (14,30] (30,60] (60,∞)
           const s7 = sumBack(sick, i, 7), s30 = sumBack(sick, i, 30), E = [0, 1, 2, 3, 7, 14, 30, 60, Infinity];
           const xb = E.slice(1).map((b, j) => sn > E[j] && sn <= b ? 1 : 0);
           xb.push(s7 === 0 ? 1 : 0, s7 === 1 ? 1 : 0, s7 >= 2 ? 1 : 0, s30 === 0 ? 1 : 0, s30 === 1 ? 1 : 0, s30 === 2 ? 1 : 0, s30 >= 3 ? 1 : 0);
@@ -261,9 +261,9 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
         if (sickA[i]) last = i;
       }
       const sig = z => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
-      const fitLR = (Xs, Ys) => {   // 표준화 + L2(C=0.3) 로지스틱 회귀, 뉴턴법
+      const fitLR = (Xs, Ys, mode = MODEL) => {   // 표준화 + L2(C=0.3) 로지스틱 회귀, 뉴턴법
         const n = Xs.length, k = Xs[0].length, mu = [], sd = [];
-        for (let j = 0; j < k; j++) { mu[j] = Xs.reduce((a, r) => a + r[j], 0) / n; const v = Xs.reduce((a, r) => a + (r[j] - mu[j]) ** 2, 0) / n; sd[j] = v > 1e-12 ? Math.sqrt(v) : 1; if (MODEL === "binned") { mu[j] = 0; sd[j] = 1; } }   // 구간 특징은 0/1 그대로
+        for (let j = 0; j < k; j++) { mu[j] = Xs.reduce((a, r) => a + r[j], 0) / n; const v = Xs.reduce((a, r) => a + (r[j] - mu[j]) ** 2, 0) / n; sd[j] = v > 1e-12 ? Math.sqrt(v) : 1; if (mode === "binned") { mu[j] = 0; sd[j] = 1; } }   // 구간 특징은 0/1 그대로
         const Z = Xs.map(r => r.map((v, j) => (v - mu[j]) / sd[j]).concat(1)), m = k + 1, lam = 1 / 0.3;
         let w = new Array(m).fill(0);
         for (let it = 0; it < 50; it++) {
@@ -301,6 +301,16 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
       let evalM = null;
       if (first > 20 && Y.slice(0, first).some(Boolean)) { const fh = fitLR(X.slice(0, first), Y.slice(0, first)), ys = Y.slice(first);
         evalM = { model: metr(X.slice(first).map(fh), ys), nTest: ys.length, posTest: ys.reduce((a, b) => a + b, 0) }; }
+      // 모델 검증(페이지 표시용): 같은 날들로 이전 모델(logit)과 구간화 모델(binned)을 비교. 앞부분으로 배우고 바로 다음 20%를 맞힘.
+      const XS = { logit: [], binned: [] };
+      { let lst = -1; for (let i = 0; i <= T; i++) { const k = iso(addDays(t0, i));
+          if (k < DAILY_START || sickSet.has(k) || okSet.has(k)) { XS.logit.push(featAt(sickA, i, lst, "logit")); XS.binned.push(featAt(sickA, i, lst, "binned")); }
+          if (sickA[i]) lst = i; } }
+      const cmp = (a, b) => { const yTr = Y.slice(0, a), yTe = Y.slice(a, b); if (!yTr.some(Boolean) || !yTe.length) return {};
+        const r = { n: yTe.length, pos: yTe.reduce((s, v) => s + v, 0) };
+        for (const md of ["logit", "binned"]) { const f = fitLR(XS[md].slice(0, a), yTr, md); r[md] = metr(XS[md].slice(a, b).map(f), yTe); }
+        return r; };
+      const valid = { walk: [0.4, 0.5, 0.6, 0.7, 0.8].map(q => Object.assign({ cut: q }, cmp(Math.floor(n * q), Math.min(n, Math.floor(n * (q + 0.2)))))), hold: cmp(first, n) };
       const fh = fitLR(X, Y);
       const lastBefore = i => { for (let j = i - 1; j >= 0; j--) if (sickA[j]) return j; return -1; };
       const pToday = fh(featAt(sickA, T, lastBefore(T)));
@@ -320,7 +330,7 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
         }
         return hit / NS;
       };
-      tm = { n, pos, sNow: since, p: pToday, base: pos / n, eval: evalM, feats: FEAT, useAH,
+      tm = { valid, n, pos, sNow: since, p: pToday, base: pos / n, eval: evalM, feats: FEAT, useAH,
         wp: (from, to) => sim(from, to, rng(+iso(today).replace(/-/g, "") + diff(to, from) * 7 + diff(from, today)), 3000) };
     }
     return { events, daily, evDays, state, knownT, hourCnt, night, topHours, wd, medGap, within3, kw, ctx, monthly, pAfter3, pBase3, pNext3,
@@ -511,6 +521,17 @@ ${cal.svg}
     if (c.ml) s += `<div class="mrow"><span>수면·약·컨디션 모델 오늘</span><b>${c.ml.p == null ? "-" : pct(c.ml.p)}</b></div>`;
     return s;
   }
+  // 모델 검증: 칸마다 왼쪽 이전 모델(구간 없음) → 오른쪽 지금 모델(구간화)
+  function validHtml(c) {
+    const v = c.tm && c.tm.valid; if (!v) return "";
+    const f = (x, d) => x == null ? "-" : x.toFixed(d);
+    const cell = (r, k, d, low) => { if (!r.logit) return "<td>-</td>"; const a = r.logit[k], b = r.binned[k], ok = a != null && b != null && (low ? b < a : b > a);
+      return `<td>${f(a, d)} → <b class="${ok ? "good" : ""}">${f(b, d)}</b></td>`; };
+    const row = (lab, r) => `<tr><th>${lab}</th><td>${r.n == null ? "-" : `${r.n}일 · ${r.pos}일`}</td>${cell(r, "auc", 2)}${cell(r, "prAuc", 3)}${cell(r, "f1", 3)}${cell(r, "brier", 4, true)}</tr>`;
+    return `<div class="tw"><table class="ev vt"><thead><tr><th>학습 → 시험</th><th>시험 · 아픈 날</th><th>ROC-AUC</th><th>PR-AUC</th><th>F1</th><th>Brier</th></tr></thead><tbody>
+${v.walk.map(r => row(`앞 ${Math.round(r.cut * 100)}% → 다음 20%`, r)).join("")}${row("앞 50% → 뒤 50%", v.hold)}</tbody></table></div>
+<p class="note">칸마다 왼쪽은 이전 모델(구간 없음), 오른쪽은 지금 모델(구간화)이고, 초록색이 더 나은 쪽이에요. ROC-AUC·PR-AUC·F1은 높을수록, Brier는 낮을수록 좋아요. F1은 위험 상위 20% 날을 "아픔"으로 본 값이에요. 시트가 바뀌면 다시 계산돼요.</p>`;
+  }
   function evalHtml(c) {
     if (!c.tm) return "";
     const e = c.tm.eval, m = e.model, v = e.avg, lift = m.top / Math.max(1e-6, m.rate);
@@ -577,6 +598,8 @@ ${c.tm ? `<div class="period"><div class="pin"><label>시작<input type="date" i
   <section class="card s8"><h2>날짜별 상태 · 최근 1년</h2>
 <div class="lgs"><span><i style="background:var(--danger)"></i>증상 기록 ${cal.cnt.sick}일</span><span><i style="background:var(--ok)"></i>답함·아프지 않음 ${cal.cnt.ok}일</span><span><i style="background:var(--unk)"></i>기록 없음 ${cal.cnt.unknown}일</span></div>
 ${cal.svg}<p class="note">2026-12-19 전에는 아픈 날만 적었어요.</p></section>
+
+${c.tm && c.tm.valid ? `<section class="card s12"><h2>모델 검증</h2>${validHtml(c)}</section>` : ""}
 
 <section class="card s12"><h2>조심하면 좋은 상황</h2><ul class="situ">${situ.map(([t, d]) => `<li><b>${E(t)}</b><small>${E(d)}</small></li>`).join("")}</ul></section>
 </div>
