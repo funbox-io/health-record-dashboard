@@ -53,7 +53,7 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
 .big.ok{--c:var(--ok)}.big.warn{--c:var(--warn)}.big.danger{--c:var(--danger)}
 .big span{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700}.big span small{font-weight:400;color:var(--muted);font-size:12px}
 .big b{display:block;font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1.05;margin:6px 0 10px;color:var(--c)}.big .mbar i{background:var(--c)}
-.pred h2{margin-bottom:12px}.tw{overflow-x:auto}.vt td,.vt th{white-space:nowrap}.ev td b.good{color:var(--ok)}.inten{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:12px;padding:10px 14px;background:var(--bg);border-radius:12px;font-size:13px;font-weight:600}.inten b{font-size:22px;font-weight:800;color:var(--danger)}.vgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:16px}.vgrid .sub{margin:0 0 4px}.vgrid .ev{font-size:12px}.vgrid .ev th,.vgrid .ev td{padding:7px 6px}@media (max-width:1100px){.vgrid{grid-template-columns:1fr}}.dash .clock{max-width:300px}.dash .kpis{margin:0}
+.pred h2{margin-bottom:12px}.tw{overflow-x:auto}.vt td,.vt th{white-space:nowrap}.ev td b.good{color:var(--ok)}.inten{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:12px;padding:10px 14px;background:var(--bg);border-radius:12px;font-size:13px;font-weight:600}.inten b{font-size:16px;font-weight:800;text-align:right}.inten b i{font-style:normal;white-space:nowrap}.inten span{white-space:nowrap}.inten .s3{color:var(--danger)}.inten .s2{color:var(--warn)}.inten .s1{color:var(--muted)}@media (max-width:760px){.inten{padding:10px 12px}.inten b{font-size:14px}}.vgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:16px}.vgrid .sub{margin:0 0 4px}.vgrid .ev{font-size:12px}.vgrid .ev th,.vgrid .ev td{padding:7px 6px}@media (max-width:1100px){.vgrid{grid-template-columns:1fr}}.dash .clock{max-width:300px}.dash .kpis{margin:0}
 .situ{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.seg{width:100%}.seg button{flex:1}.period{flex-direction:column;align-items:stretch}.pin label{flex:1}.pin input{width:100%}
 @media (max-width:1100px){.s4{grid-column:span 6}.s5,.s7,.s8,.m12{grid-column:1/-1}}
 @media (max-width:760px){main{padding:16px 12px 40px}.dash{gap:10px}.s4,.s5,.s7,.s8{grid-column:1/-1}.big b{font-size:40px}.bigs{gap:8px}.card{padding:16px}.hero{flex-direction:row;align-items:center;padding:18px 18px 18px 22px;gap:12px}.ring{width:92px}.lv{font-size:30px}.hint{font-size:12px}}
@@ -533,12 +533,17 @@ ${cal.svg}
     const box = (k, d, p) => `<div class="big ${lvl(p)}"><span>${k}<small>${d.getUTCMonth() + 1}/${d.getUTCDate()} (${WD[wdIdx(d)]})</small></span><b>${pct(p)}</b><div class="mbar"><i style="width:${Math.min(100, Math.round(p * 250))}%"></i></div></div>`;
     let s = `<div class="bigs">${box("오늘", t, pT)}${box("내일", addDays(t, 1), pM)}</div>
 <p class="note">평소 하루 평균은 ${pct(c.tm.base)}예요. 증상 이력${c.tm.useAH ? "과 애플건강(심전도·운동)" : ""}으로 계산하고, 새로 기록하면 바로 다시 계산돼요.</p>`;
-    // 강도: 강도(1~5)가 10번 이상 쌓이면 4~5점 비율, 그 전에는 증상 글의 강한 증상 낱말 비율
-    const STRONG = /대발작|기절|의식 ?잃|의식을 잃|의식 날아|기억 안|기억 잃|기억 상실|경련|간질/;
-    const rated = c.events.filter(e => e.inten != null && e.inten >= 1 && e.inten <= 5), useR = rated.length >= 10;
-    const pool = useR ? rated : c.events, k = useR ? rated.filter(e => e.inten >= 4).length : c.events.filter(e => STRONG.test(e.feel)).length;
-    if (pool.length) s += `<div class="inten"><span>아프면 강하게 올 가능성</span><b>약 ${Math.round(100 * k / pool.length)}%</b></div>
-<p class="note">${useR ? `강도를 적은 ${pool.length}번 중 ${k}번이 4~5점이었어요.` : `지난 기록 ${pool.length}번 중 ${k}번이 기절·대발작·의식 잃음 같은 강한 증상이었어요.`} 아직 예측이 아니라 지난 기록 기준 비율이에요.</p>`;
+    // 강도: 날짜마다 강함(3)·중간(2)·약함(1). 증상 글을 쉼표·마침표로 나눠 구절마다 판단하고 그날의 가장 높은 단계를 씀.
+    // 강도(1~5)를 적은 날이 10일 이상이면 그 값(4~5 강함, 3 중간, 1~2 약함)을 씀.
+    const ST = /대발작|기억 ?(안|잃|상실|흐릿|일부)|의식 ?잃|의식을 ?잃|의식을 짧게|전신 경련|간질|기절/, NEAR = /직전|뻔|것 같|전 증세|기절 전|날아갈|흐릿|희미|흐려|흐림|약해/, MIDW = /기절|의식|발작|경련|쓰러|판단력/;
+    const lvT = t => Math.max(1, ...String(t || "").split(/[,.]/).map(p => p.trim()).filter(Boolean).map(p => ST.test(p) && !NEAR.test(p) && !/후유증/.test(p) ? 3 : MIDW.test(p) ? 2 : 1));
+    const dayT = {}, dayR = {};
+    c.events.filter(e => e.d).forEach(e => { const k = iso(e.d); dayT[k] = Math.max(dayT[k] || 0, lvT(e.feel));
+      if (e.inten != null && e.inten >= 1 && e.inten <= 5) dayR[k] = Math.max(dayR[k] || 0, e.inten >= 4 ? 3 : e.inten === 3 ? 2 : 1); });
+    const useR = Object.keys(dayR).length >= 10, lv = Object.values(useR ? dayR : dayT), nD = lv.length;
+    if (nD) { const sh = l => Math.round(100 * lv.filter(v => v === l).length / nD);
+      s += `<div class="inten"><span>아프면</span><b><i class="s3">강함 ${sh(3)}%</i> · <i class="s2">중간 ${sh(2)}%</i> · <i class="s1">약함 ${sh(1)}%</i></b></div>
+<p class="note">${useR ? `강도를 적은 ${nD}일 기준(4~5점 강함, 3점 중간, 1~2점 약함)이에요.` : `강함 = 실제 기절·대발작·기억 잃음, 중간 = 기절 직전·의식 흐림 등이에요. 지난 기록 ${nD}일 기준 비율이에요.`} 아직 예측은 아니에요.</p>`; }
     if (c.ml) s += `<div class="mrow"><span>수면·약·컨디션 모델 오늘</span><b>${c.ml.p == null ? "-" : pct(c.ml.p)}</b></div>`;
     return s;
   }
