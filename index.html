@@ -536,6 +536,17 @@ ${cal.svg}
     if (c.ml) s += `<div class="mrow"><span>수면·약·컨디션 모델 오늘</span><b>${c.ml.p == null ? "-" : pct(c.ml.p)}</b></div>`;
     return s;
   }
+  // 쉬운 말 검증 요약(페이지에 보이는 것). 자세한 표(validHtml)는 코드에만 남겨 둠.
+  function simpleValid(c) {
+    const v = c.tm && c.tm.valid, h = v && v.hold, e = v && v.err; if (!h || !h.binned || !e) return "";
+    const m = h.binned, oneIn = p => p > 0 ? Math.max(1, Math.round(1 / p)) : null, p1 = x => (x * 100).toFixed(1) + "%";
+    const a = oneIn(m.prec), base = oneIn(e.act), r10 = Math.round(m.rec * 10), gap = Math.abs(e.mean[1] - e.act) * 100;
+    return `<div class="kpis three">
+<div class="kpi"><span>'위험 높음'으로 본 날</span><b>${a ? a + "일 중 1일" : "-"}</b><em>실제로 아팠어요. 아무 날이나 고르면 ${base}일 중 1일이에요.</em></div>
+<div class="kpi"><span>실제로 아팠던 날</span><b>10번 중 ${r10}번</b><em>미리 '위험 높음'으로 잡았어요.</em></div>
+<div class="kpi"><span>예측 확률과 실제</span><b>평균 ${gap.toFixed(1)}%p 차이</b><em>예측은 평균 ${p1(e.mean[1])}, 실제로 아팠던 날은 ${p1(e.act)}예요.</em></div></div>
+<p class="note">모델이 배우지 않은 지난 기록 ${h.n}일(아팠던 날 ${h.pos}일)을 미리 맞혀 본 결과예요. '위험 높음'은 예측이 가장 높게 나온 상위 20% 날이에요. 기록이 쌓일수록 더 정확해져요.</p>`;
+  }
   // 모델 검증: 칸마다 왼쪽 이전 모델(구간 없음) → 오른쪽 지금 모델(구간화)
   function validHtml(c) {
     const v = c.tm && c.tm.valid; if (!v) return "";
@@ -627,7 +638,7 @@ ${c.tm ? `<div class="period"><div class="pin"><label>시작<input type="date" i
 <div class="lgs"><span><i style="background:var(--danger)"></i>증상 기록 ${cal.cnt.sick}일</span><span><i style="background:var(--ok)"></i>답함·아프지 않음 ${cal.cnt.ok}일</span><span><i style="background:var(--unk)"></i>기록 없음 ${cal.cnt.unknown}일</span></div>
 ${cal.svg}<p class="note">2026-12-19 전에는 아픈 날만 적었어요.</p></section>
 
-${c.tm && c.tm.valid ? `<section class="card s12"><h2>모델 검증</h2>${validHtml(c)}</section>` : ""}
+${c.tm && c.tm.valid && c.tm.valid.err ? `<section class="card s12"><h2>예측은 얼마나 맞을까</h2>${simpleValid(c)}</section>` : ""}
 
 <section class="card s12"><h2>조심하면 좋은 상황</h2><ul class="situ">${situ.map(([t, d]) => `<li><b>${E(t)}</b><small>${E(d)}</small></li>`).join("")}</ul></section>
 </div>
