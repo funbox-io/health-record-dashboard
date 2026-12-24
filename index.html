@@ -29,8 +29,22 @@ button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px soli
 .st-ic{flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--card);background:var(--c);font-size:15px}
 .t-ok{--c:var(--ok);--cb:var(--ok-bg)}.t-sick{--c:var(--danger);--cb:var(--danger-bg)}.t-warn{--c:var(--warn);--cb:var(--warn-bg)}.t-wait{--c:var(--wait);--cb:var(--wait-bg)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{background:var(--soft);border-radius:14px;padding:10px 14px;min-height:88px}.tile span{display:block;font-size:14px;color:var(--muted)}.tile b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile small{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.note{flex:1;margin:12px 0 0;font-size:15px;color:var(--text);min-height:48px}.note b.lv-ok{color:var(--ok)}.note b.lv-warn{color:var(--warn)}.note b.lv-danger{color:var(--danger)}
+.tile{background:var(--soft);border-radius:14px;padding:10px 12px;display:grid;grid-template-rows:20px 32px 18px auto;row-gap:4px;min-height:122px;min-width:0}
+.m-l{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.m-l small{font-size:12px;opacity:.85}
+.m-v{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.m-v small{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:0}
+.m-viz{display:flex;align-items:center;gap:8px;min-width:0}.m-f{font-size:12.5px;line-height:1.35;color:var(--muted)}
+.viz{width:100%;height:14px;display:block}.v-track{fill:var(--line)}.v-track2{fill:var(--line)}.v-band{fill:var(--accent);opacity:.18}.v-fill{fill:var(--accent)}.v-fill.warn{fill:var(--warn)}.v-ref{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:3 2;vector-effect:non-scaling-stroke}
+.dots{display:flex;gap:5px}.dots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--accent);box-sizing:border-box}.dots i.on{background:var(--accent)}
+.strip{display:flex;gap:4px;width:100%}.strip i{flex:1;height:16px;border-radius:4px;font-style:normal;font-size:9px;line-height:16px;text-align:center;color:var(--danger)}.strip .s-ok{background:var(--ok-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 35%,transparent)}.strip .s-sick{background:var(--danger-bg);box-shadow:inset 0 0 0 1px var(--danger)}.strip .s-none{border:1px dashed var(--line)}
+.gauge{display:flex;gap:3px;width:100%;min-width:120px}.gauge i{flex:1;position:relative;height:8px;border-radius:4px;background:var(--line);font-style:normal}.gauge i.g0.on{background:var(--ok)}.gauge i.g1.on{background:var(--warn)}.gauge i.g2.on{background:var(--danger)}
+.gauge em{position:absolute;top:10px;left:0;right:0;text-align:center;font-style:normal;font-size:11px;color:var(--muted)}.gauge i.on em{color:var(--text);font-weight:700}
+.status .gauge{margin-left:auto;max-width:150px;margin-bottom:14px}.note .gauge{margin:8px 0 16px}
+.ic{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:var(--card)}.ic-ok{background:var(--ok)}.ic-bad{background:var(--danger)}.ic-wait{background:var(--wait)}.ic-t{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jg{white-space:nowrap}.jg-in{color:var(--muted)}.jg-out{color:var(--warn);font-weight:700}.jg-wait{color:var(--muted)}
+.dl{white-space:nowrap;margin-left:4px}.dl-n,.dl-0{color:var(--muted)}.dl-good{color:var(--ok);font-weight:700}.dl-bad{color:var(--warn);font-weight:700}
+.risk-l{font-weight:600}.lv-ok{color:var(--ok)}.lv-warn{color:var(--warn)}.lv-danger{color:var(--danger)}.lv-wait{color:var(--wait)}
+.st-t{min-width:0}
+.note{flex:1;margin:12px 0 0;font-size:15px;color:var(--text);min-height:64px}
 .cmore{margin-top:12px;border-top:1px solid var(--line)}.cmore summary{cursor:pointer;font-weight:700;font-size:15px;padding:12px 0 4px;color:var(--accent)}.cmore-b{padding-top:6px}
 .mrow{display:flex;justify-content:space-between;font-size:15px;margin:10px 0 4px}.mbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}.mbar i{display:block;height:100%;background:var(--accent);border-radius:99px}.mbar.warn i{background:var(--warn)}
 .cal{font-size:13px}.cal-h,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.cal-h span{text-align:center;color:var(--muted);font-size:12px}
@@ -46,10 +60,11 @@ button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px soli
 .pick{display:flex;gap:6px;align-items:center}.pick select{min-width:190px;color-scheme:light dark}.pick button{min-width:44px;padding:8px 0;font-size:20px;line-height:1}
 .dv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px;align-items:start}
 .dv-g{background:var(--soft);border-radius:16px;padding:4px 14px 10px}.dv-g.wide{grid-column:1/-1;background:transparent;padding:0}.dv-g h3{margin:12px 0 4px}
-.dv{list-style:none;padding:0;margin:0}.dv li{display:grid;grid-template-columns:minmax(0,1fr) auto 120px;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);min-height:50px}.dv li:last-child{border:0}
-.dv-n{font-size:14px}.dv-n small{color:var(--muted);font-size:12px}.dv-v{font-size:17px;font-weight:800;text-align:right;white-space:nowrap}
-.cmore .dv li{grid-template-columns:minmax(0,1fr) auto;min-height:40px}.cmore .dv-g{padding:2px 12px 6px}
-.spark{width:120px;height:34px;display:block}.sp-line{fill:none;stroke:var(--accent);stroke-width:2}.sp-band{stroke:var(--accent);stroke-width:5;stroke-linecap:round;opacity:.22}.sp-dot{fill:var(--accent);stroke:var(--card);stroke-width:1.5}.sp-none{font-size:12px;color:var(--muted);text-align:center}
+.dv{list-style:none;padding:0;margin:0}.dv li{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n v" "s s" "c c";align-items:center;column-gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.dv li:last-child{border:0}
+.dv-n{grid-area:n;font-size:14px}.dv-v{grid-area:v;font-size:17px;font-weight:800;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.dv-v small{font-size:12px;font-weight:600;color:var(--muted)}
+.dv-s{grid-area:s;font-size:12.5px;color:var(--muted)}.dv-s:empty{display:none}.dv-c{grid-area:c;margin-top:4px}.dv.compact li{padding:8px 0}
+.spark{width:100%;height:40px;display:block;overflow:visible}.sp-line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.sp-rng{stroke:var(--accent);stroke-width:4;stroke-linecap:round;opacity:.28}
+.sp-band{fill:var(--accent);opacity:.12}.sp-hit{fill:transparent;cursor:pointer}.sp-dot{fill:var(--accent);stroke:var(--soft);stroke-width:2}.sp-pt.sel .sp-dot{fill:var(--text)}.sp-pt:focus{outline:none}.sp-pt:focus-visible .sp-dot{stroke:var(--accent);stroke-width:3}.sp-none{display:block;height:4px}
 .tw{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th,.tbl td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.tbl thead th{color:var(--muted);font-weight:600;font-size:12px}
 footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-height:1.7}
 @media (max-width:1100px){.dv-grid{grid-template-columns:1fr 1fr}}
@@ -62,7 +77,7 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
  .cols{display:block}.col,.data{display:none;margin:0}.col.on,.data.on{display:flex}.data.on{display:block}
  .dv-grid{grid-template-columns:1fr}
 }
-@media (max-width:420px){.tabs button{font-size:15px}.dv li{grid-template-columns:minmax(0,1fr) auto 90px}.spark{width:90px}.pick select{min-width:0;flex:1}.pick{width:100%}}
+@media (max-width:420px){.tabs button{font-size:15px}.pick select{min-width:0;flex:1}.pick{width:100%}.tile{padding:10px}.m-v{font-size:20px}.status .gauge{display:none}}
 </style></head><body><main id="app"><p class="muted">불러오는 중…</p></main>
 <script>(function (g) {
   "use strict";
@@ -245,8 +260,80 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
 <rect x="14" y="40" width="7" height="18" rx="3" class="rb-trim"/><rect x="99" y="40" width="7" height="18" rx="3" class="rb-trim"/>
 <rect x="40" y="82" width="40" height="28" rx="13" class="rb-shell"/>${eyes}${mouth}${heart}</svg>`;
   }
-  const tile = (label, val, sub) => `<div class="tile"><span>${esc(label)}</span><b>${val === "" || val == null ? "–" : esc(val)}</b><small>${sub ? esc(sub) : "&nbsp;"}</small></div>`;
-  const statusBox = (tone, icon, title, sub) => `<div class="status t-${tone}"><span class="st-ic" aria-hidden="true">${icon}</span><div><b>${esc(title)}</b><small>${sub ? esc(sub) : "&nbsp;"}</small></div></div>`;
+  const SPEC = [
+    [/^수면 심박|수면 심박수/, "bpm", 0, [40, 120], null], [/안정 시 심박|걷기 평균 심박/, "bpm", 0, [40, 180], null],
+    [/^심박수/, "bpm", 0, [40, 180], null], [/심박 변이/, "ms", 0, [0, 150], null], [/호흡수/, "회/분", 1, [8, 30], null],
+    [/혈중 산소/, "%", 0, [85, 100], null], [/VO2|심폐/, "", 1, [20, 60], true], [/운동 시간/, "분", 0, null, true],
+    [/활동 에너지/, "kcal", 0, null, true], [/휴식 에너지/, "kcal", 0, null, null], [/걸음/, "걸음", 0, null, true],
+    [/거리/, "km", 2, null, true], [/층수/, "층", 0, null, true], [/걷기 속도/, "m/s", 2, null, null], [/보행 안정성/, "%", 0, [0, 100], true],
+    [/^수면$/, "", 1, [0, 10], true], [/컨디션/, "/ 5", 0, [1, 5], true]];
+  const specOf = h => { for (const [re, u, dp, sc, up] of SPEC) if (re.test(h)) return { unit: unitOf(h) || u, dp, scale: sc, up }; return { unit: unitOf(h), dp: 1, scale: null, up: null }; };
+  const fmtV = (n, dp) => n == null ? "" : Number(n).toLocaleString("ko-KR", { maximumFractionDigits: dp, minimumFractionDigits: 0 });
+  const mid = c => c && c.lo != null ? (c.lo + c.hi) / 2 : null;
+  const quant = (a, q) => { const b = a.slice().sort((x, y) => x - y), i = (b.length - 1) * q, f = Math.floor(i); return b[f] + (b[Math.min(f + 1, b.length - 1)] - b[f]) * (i - f); };
+  const BASE_MIN = 7;
+  function baseOf(list, h, day, get) {
+    const v = list.filter(d => d.day < day).map(d => get ? get(d) : mid(d.cells[h])).filter(x => x != null);
+    if (v.length < BASE_MIN) return { ready: false, n: v.length };
+    return { ready: true, lo: quant(v, .1), hi: quant(v, .9), avg: v.reduce((a, x) => a + x, 0) / v.length, n: v.length };
+  }
+  function prevOf(list, day, get) { for (let i = list.length - 1; i >= 0; i--) if (list[i].day < day) { const v = get(list[i]); if (v != null) return { d: list[i], v }; } return null; }
+  function judge(base, v) {
+    if (v == null) return "";
+    if (!base.ready) return `<span class="jg jg-wait">기준 만드는 중 (${base.n}/${BASE_MIN}일)</span>`;
+    if (v > base.hi) return `<span class="jg jg-out">▲ 평소보다 높음</span>`;
+    if (v < base.lo) return `<span class="jg jg-out">▼ 평소보다 낮음</span>`;
+    return `<span class="jg jg-in">● 평소</span>`;
+  }
+  function delta(list, day, v, get, dp, up, fmt) {
+    const p = prevOf(list, day, get); if (!p || v == null) return "";
+    const df = v - p.v, when = dayNum(day) - dayNum(p.d.day) === 1 ? "어제" : shortDay(p.d.day);
+    if (Math.abs(df) < Math.pow(10, -dp) / 2) return `<span class="dl dl-0">${when}와 같음</span>`;
+    const cls = up == null ? "dl-n" : (df > 0) === up ? "dl-good" : "dl-bad";
+    return `<span class="dl ${cls}">${when}보다 ${df > 0 ? "▲" : "▼"} ${fmt ? fmt(Math.abs(df)) : fmtV(Math.abs(df), dp)}</span>`;
+  }
+  const W = 100;
+  const xOf = (v, sc) => Math.max(0, Math.min(W, (v - sc[0]) / (sc[1] - sc[0]) * W));
+  function rangeBar(c, sc, base) {
+    if (!c || c.lo == null) return `<svg class="viz" viewBox="0 0 ${W} 14" aria-hidden="true"><rect x="0" y="6" width="${W}" height="2" rx="1" class="v-track"/></svg>`;
+    const band = base && base.ready ? `<rect x="${xOf(base.lo, sc).toFixed(1)}" y="2" width="${Math.max(1, xOf(base.hi, sc) - xOf(base.lo, sc)).toFixed(1)}" height="10" rx="3" class="v-band"/>` : "";
+    const a = xOf(c.lo, sc), b = Math.max(xOf(c.hi, sc), a + 2);
+    return `<svg class="viz" viewBox="0 0 ${W} 14" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="6" width="${W}" height="2" rx="1" class="v-track"/>${band}<rect x="${a.toFixed(1)}" y="4" width="${(b - a).toFixed(1)}" height="6" rx="3" class="v-fill"/></svg>`;
+  }
+  function fillBar(v, max, refV, cls) {
+    const ref = refV != null ? `<line x1="${xOf(refV, [0, max]).toFixed(1)}" x2="${xOf(refV, [0, max]).toFixed(1)}" y1="1" y2="13" class="v-ref"/>` : "";
+    return `<svg class="viz" viewBox="0 0 ${W} 14" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="4" width="${W}" height="6" rx="3" class="v-track2"/>${v != null && v > 0 ? `<rect x="0" y="4" width="${Math.max(3, xOf(v, [0, max])).toFixed(1)}" height="6" rx="3" class="${cls || "v-fill"}"/>` : ""}${ref}</svg>`;
+  }
+  const dots5 = n => `<span class="dots" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => `<i class="${n != null && i <= Math.round(n) ? "on" : ""}"></i>`).join("")}</span>`;
+  const strip7 = (list, today) => { const recs = new Map(list.map(d => [d.day, d])); let o = ""; for (let k = 6; k >= 0; k--) { const day = numToDay(dayNum(today) - k), d = recs.get(day);
+    o += `<i class="${d ? (d.sick ? "s-sick" : "s-ok") : "s-none"}" title="${esc(midDay(day))} · ${d ? (d.sick ? "증상 있음" : "기록") : "기록 없음"}">${d && d.sick ? "●" : ""}</i>`; } return `<span class="strip" aria-hidden="true">${o}</span>`; };
+  function gauge(p) {
+    const k = p == null ? -1 : p >= LV_HIGH ? 2 : p >= LV_MID ? 1 : 0;
+    return `<span class="gauge" aria-hidden="true">${["낮음", "보통", "높음"].map((w, i) => `<i class="g${i}${i === k ? " on" : ""}"><em>${w}</em></i>`).join("")}</span>`;
+  }
+  const mtile = (label, unit, value, viz, foot) => `<div class="tile"><span class="m-l">${esc(label)}${unit ? ` <small>${esc(unit)}</small>` : ""}</span>
+<b class="m-v">${value === "" || value == null ? "–" : value}</b><div class="m-viz">${viz || ""}</div><small class="m-f">${foot || "&nbsp;"}</small></div>`;
+  const vu = (v, u) => `${esc(v)}${u ? `<small> ${esc(u)}</small>` : ""}`;
+  function tileCond(list, d) {
+    const get = x => x.cond, v = d ? d.cond : null, base = baseOf(list, null, d ? d.day : "9", get);
+    return mtile("컨디션", "5점 만점", v != null ? vu(v + "점", COND[Math.max(1, Math.min(5, Math.round(v)))]) : "", dots5(v), [judge(base, v), d ? delta(list, d.day, v, get, 0, true, x => x + "점") : ""].filter(Boolean).join(" "));
+  }
+  function tileMed(list, d) {
+    const mt = d ? medTaken(d.med) : null, l7 = list.slice(-7), wk = l7.filter(x => medTaken(x.med) === true).length;
+    const icon = mt === true ? `<span class="ic ic-ok">✓</span>` : mt === false ? `<span class="ic ic-bad">✕</span>` : `<span class="ic ic-wait">?</span>`;
+    return mtile("약", "", mt === true ? "먹음" : mt === false ? "안 먹음" : "기록 없음", icon + (d && d.med && mt ? `<span class="ic-t">${esc(d.med.replace(/^먹음\s*/, "").replace(/[()]/g, ""))}</span>` : ""), `<span class="jg jg-in">최근 기록 ${l7.length}일 중 ${wk}일 먹음</span>`);
+  }
+  function tileSleep(list, d) {
+    const get = x => x.sleep, v = d ? d.sleep : null, base = baseOf(list, null, d ? d.day : "9", get);
+    const fH = x => { const H = Math.floor(x), M = Math.round((x % 1) * 60); return H ? (M ? `${H}시간 ${M}분` : `${H}시간`) : `${M}분`; };
+    return mtile("잠", "선 = 7시간", v != null ? fmtSleep(v) : d && d.sleepRaw ? esc(d.sleepRaw) : "", fillBar(v, 10, 7, v != null && v < 6 ? "v-fill warn" : "v-fill"), [judge(base, v), d ? delta(list, d.day, v, get, 2, true, fH) : ""].filter(Boolean).join(" "));
+  }
+  function tileRange(list, d, h, label) {
+    const sp = specOf(h), c = d && d.cells[h], base = baseOf(list, h, d ? d.day : "9");
+    const val = c ? (c.lo != null ? (c.lo === c.hi ? fmtV(c.lo, sp.dp) : `${fmtV(c.lo, sp.dp)}–${fmtV(c.hi, sp.dp)}`) : c.v) : "";
+    return mtile(label || nameOf(h), sp.unit, val ? esc(val) : "", sp.scale ? rangeBar(c, sp.scale, base) : "", [judge(base, mid(c)), d ? delta(list, d.day, mid(c), x => mid(x.cells[h]), sp.dp, sp.up) : ""].filter(Boolean).join(" "));
+  }
+  const statusBox = (tone, icon, title, sub, extra) => `<div class="status t-${tone}"><span class="st-ic" aria-hidden="true">${icon}</span><div class="st-t"><b>${esc(title)}</b><small>${sub ? esc(sub) : "&nbsp;"}</small></div>${extra || ""}</div>`;
   const card = (id, title, date, status, tiles, note, more, moreLabel) => `<section class="col" id="${id}" aria-labelledby="h-${id}">
 <header class="col-h"><h2 id="h-${id}">${title}</h2><span>${esc(date)}</span></header>${status}<div class="tiles">${tiles}</div>
 <p class="note">${note}</p><details class="cmore" data-k="${id}"${state.open[id] ? " open" : ""}><summary>${moreLabel}</summary><div class="cmore-b">${more}</div></details></section>`;
@@ -263,93 +350,96 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
 <div class="lgs"><span><i class="c-sick"></i>증상 있던 날</span><span><i class="c-ok"></i>기록한 날</span><span><i class="c-none"></i>기록 없음</span></div>`;
   }
   function pastSec(list, today, RP) {
-    const sick = list.filter(d => d.sick), last7 = list.filter(d => dayNum(today) - dayNum(d.day) < 7);
-    const s7 = last7.filter(d => d.sick).length;
-    const status = sick.length ? statusBox(s7 ? "warn" : "ok", s7 ? "●" : "✓", s7 ? `최근 7일 중 증상 ${s7}일` : "최근 7일 증상 없음", `전체 ${list.length}일 중 증상 ${sick.length}일`)
-      : statusBox("ok", "✓", "증상 있던 날 없음", `전체 ${list.length}일 기록`);
+    const sick = list.filter(d => d.sick), last7 = list.filter(d => dayNum(today) - dayNum(d.day) < 7), s7 = last7.filter(d => d.sick).length;
+    const status = statusBox(s7 ? "warn" : "ok", s7 ? "●" : "✓", s7 ? `최근 7일 중 증상 ${s7}일` : "최근 7일 증상 없음", `기록한 ${list.length}일 중 증상 ${sick.length}일`);
     const ac = avg(last7, d => d.cond), as = avg(last7, d => d.sleep);
-    const medDays = last7.filter(d => medTaken(d.med) === true).length;
-    const tiles = tile("기록한 날", list.length + "일", list.length ? shortDay(list[0].day) + "부터" : "") + tile("증상 있던 날", sick.length + "일", sick.length ? "마지막 " + shortDay(sick[sick.length - 1].day) : "")
-      + tile("평균 컨디션", ac != null ? fmtN(ac) + "점" : "", "최근 7일") + tile("평균 잠", as != null ? fmtSleep(as) : "", "최근 7일 · 약 " + medDays + "일");
+    const tiles = mtile("기록한 날", "", vu(list.length, "일"), fillBar(Math.min(list.length, 30), 30, null), list.length ? `<span class="jg jg-in">${esc(shortDay(list[0].day))}부터</span>` : "")
+      + mtile("최근 7일 증상", "", vu(s7, "일"), strip7(list, today), sick.length ? `<span class="jg jg-in">마지막 ${esc(shortDay(sick[sick.length - 1].day))}</span>` : `<span class="jg jg-in">없음</span>`)
+      + mtile("평균 컨디션", "최근 7일", ac != null ? vu(fmtV(ac, 1) + "점", "") : "", dots5(ac), "")
+      + mtile("평균 잠", "최근 7일", as != null ? fmtSleep(as) : "", fillBar(as, 10, 7, as != null && as < 6 ? "v-fill warn" : "v-fill"), "");
     const sc = RP.day;
     const note = sc && sc.nPos ? `지난 증상 ${sc.nPos}일 중 ${sc.caught}일을 미리 "보통 이상"으로 봤어요.` : sc ? "예측을 시작한 뒤로 증상 있던 날이 없었어요." : "예측이 맞았는지는 예측을 시작하면 여기에 보여요.";
     const sickList = sick.slice(-5).reverse().map(d => `<li><b>${esc(shortDay(d.day))}</b><span>${esc([d.sStart, d.sym].filter(Boolean).join(" · "))}${d.dur ? ` <small>· ${esc(d.dur)}</small>` : ""}</span></li>`).join("");
-    const more = calendar(list, today) + (sick.length ? `<h3>최근 증상</h3><ul class="symlist">${sickList}</ul>` : "");
-    return card("past", "과거", list.length ? `${shortDay(list[0].day)}부터` : "기록 없음", status, tiles, esc(note), more, "달력과 최근 증상");
+    return card("past", "과거", list.length ? `${shortDay(list[0].day)}부터` : "기록 없음", status, tiles, esc(note), calendar(list, today) + (sick.length ? `<h3>최근 증상</h3><ul class="symlist">${sickList}</ul>` : ""), "달력과 최근 증상");
   }
   function todaySec(list, today, P) {
-    const rec = list.find(d => d.day === today), d = rec || list[list.length - 1];
-    let status, tiles = "", sub = "";
-    if (!d) { status = statusBox("wait", "…", "아직 기록이 없어요", ""); tiles = tile("컨디션", "") + tile("약", "") + tile("잠", "") + tile("심박수", ""); }
-    else {
-      const when = rec ? "" : `${midDay(d.day)} 기록`;
-      const symTxt = [d.sStart, d.sym].filter(Boolean).join(" · ");
-      status = d.sick ? statusBox("sick", "●", "증상이 있었어요", [when, symTxt, d.dur ? "지속 " + d.dur : ""].filter(Boolean).join(" · "))
-        : statusBox("ok", "✓", d.noSymSaid ? "증상 없었어요" : "증상 기록 없음", when || (rec ? "오늘 기록" : ""));
-      const mt = medTaken(d.med);
-      tiles = tile("컨디션", d.cond != null ? `${d.cond}점` : "", d.cond != null ? COND[Math.max(1, Math.min(5, Math.round(d.cond)))] : "")
-        + tile("약", mt === true ? "먹었어요" : mt === false ? "안 먹었어요" : "", d.med && mt ? d.med.replace(/^먹음\s*/, "").replace(/[()]/g, "") : "")
-        + tile("잠", fmtSleep(d.sleep) || d.sleepRaw, "") + tile("심박수", rng2(d.hr), d.hr ? "낮음~높음 bpm" : "");
-      sub = rec ? "" : "오늘 기록이 아직 없어서 가장 최근 기록을 보여 드려요. ";
-    }
-    const note = esc(sub) + (P.ready ? `오늘 증상 가능성 <b class="lv-${level(P.pToday)[0]}">${level(P.pToday)[1]}</b> (${pct(P.pToday)}%)` : `오늘 증상 가능성은 기록을 모으는 중이에요 (${P.nDays}/${MIN_DAYS}일).`);
-    const more = d ? groupView(d, list, true) : `<p class="small">기록이 없어요.</p>`;
-    return card("today", "오늘", midDay(today), status, tiles, note, more, d ? `${shortDay(d.day)} 모든 기록` : "모든 기록");
+    const rec = list.find(d => d.day === today), d = rec || list[list.length - 1] || null;
+    let status;
+    if (!d) status = statusBox("wait", "…", "아직 기록이 없어요", "");
+    else { const when = rec ? "오늘 기록" : `${midDay(d.day)} 기록`, symTxt = [d.sStart, d.sym].filter(Boolean).join(" · ");
+      status = d.sick ? statusBox("sick", "●", "증상이 있었어요", [when, symTxt, d.dur ? "지속 " + d.dur : ""].filter(Boolean).join(" · ")) : statusBox("ok", "✓", d.noSymSaid ? "증상 없었어요" : "증상 기록 없음", when); }
+    const hrH = state.headers.find(h => /^심박수/.test(h)) || "심박수";
+    const tiles = tileCond(list, d) + tileMed(list, d) + tileSleep(list, d) + tileRange(list, d, hrH, "심박수");
+    const lv = P.ready ? level(P.pToday) : null;
+    const note = `${rec || !d ? "" : "오늘 기록이 아직 없어서 가장 최근 기록을 보여 드려요.<br>"}<span class="risk-l">오늘 증상 가능성 <b class="lv-${lv ? lv[0] : "wait"}">${lv ? lv[1] : "기록 모으는 중"}</b></span>${gauge(P.ready ? P.pToday : null)}`;
+    return card("today", "오늘", midDay(today), status, tiles, note, d ? groupView(d, list, true) : `<p class="small">기록이 없어요.</p>`, d ? `${shortDay(d.day)} 모든 기록` : "모든 기록");
   }
   function tomorrowSec(list, today, P, RP) {
-    const tom = numToDay(dayNum(today) + 1), todayRec = list.find(d => d.day === today);
+    const tom = numToDay(dayNum(today) + 1), todayRec = list.find(d => d.day === today), s7 = list.filter(d => d.sick && dayNum(today) - dayNum(d.day) < 7).length;
+    const recTile = mtile("오늘 기록", "", todayRec ? "들어왔어요" : "아직 없어요", todayRec ? `<span class="ic ic-ok">✓</span>` : `<span class="ic ic-wait">…</span>`, `<span class="jg jg-in">${todayRec ? "내일 예측에 반영" : "들어오면 다시 계산"}</span>`);
+    const stripTile = mtile("최근 7일 증상", "", vu(s7, "일"), strip7(list, today), "");
     let status, tiles;
     if (!P.ready) {
-      status = statusBox("wait", "…", "기록 모으는 중", `${MIN_DAYS}일 기록이 모이면 보여요`);
-      tiles = tile("기록한 날", `${P.nDays} / ${MIN_DAYS}일`, P.nDays >= MIN_DAYS ? "채웠어요" : `${MIN_DAYS - P.nDays}일 남음`) + tile("증상 있던 날", `${P.nSick} / ${MIN_SICK}일`, P.nSick >= MIN_SICK ? "채웠어요" : "")
-        + tile("오늘 기록", todayRec ? "들어왔어요" : "아직 없어요", "") + tile("최근 7일 증상", list.filter(d => d.sick && dayNum(today) - dayNum(d.day) < 7).length + "일", "");
+      status = statusBox("wait", "…", "기록 모으는 중", `${MIN_DAYS}일 기록이 모이면 보여요`, gauge(null));
+      tiles = mtile("기록한 날", `${MIN_DAYS}일 필요`, vu(`${P.nDays} / ${MIN_DAYS}`, "일"), fillBar(P.nDays, MIN_DAYS, null), `<span class="jg jg-in">${Math.max(0, MIN_DAYS - P.nDays)}일 남음</span>`)
+        + mtile("증상 있던 날", `${MIN_SICK}일 필요`, vu(`${P.nSick} / ${MIN_SICK}`, "일"), fillBar(P.nSick, MIN_SICK, null, "v-fill warn"), "") + recTile + stripTile;
     } else {
-      const [c, w, tip] = level(P.pTom);
-      status = statusBox(c === "danger" ? "sick" : c, c === "ok" ? "✓" : "●", `내일 증상 가능성 ${w}`, tip);
-      const s7 = list.filter(d => d.sick && dayNum(today) - dayNum(d.day) < 7).length;
-      tiles = tile("내일 가능성", pct(P.pTom) + "%", w) + tile("오늘 가능성", pct(P.pToday) + "%", level(P.pToday)[1])
-        + tile("최근 7일 증상", s7 + "일", "") + tile("오늘 기록", todayRec ? "들어왔어요" : "아직 없어요", todayRec ? "반영했어요" : "들어오면 다시 계산");
+      const [c, w, tip] = level(P.pTom), [c2, w2] = level(P.pToday);
+      status = statusBox(c === "danger" ? "sick" : c, c === "ok" ? "✓" : "●", `내일 증상 가능성 ${w}`, tip, gauge(P.pTom));
+      tiles = mtile("내일", "", `<span class="lv-${c}">${w}</span>`, gauge(P.pTom), "") + mtile("오늘", "", `<span class="lv-${c2}">${w2}</span>`, gauge(P.pToday), "") + stripTile + recTile;
     }
     const recent = RP.rows.filter(r => r.pPrev != null).slice(-7).reverse();
-    const more = P.ready || recent.length ? `<table class="tbl"><thead><tr><th>날짜</th><th>전날 본 가능성</th><th>실제</th></tr></thead><tbody>${recent.map(r => `<tr><td>${esc(shortDay(r.day))}</td><td>${level(r.pPrev)[1]} (${pct(r.pPrev)}%)</td><td>${r.y ? "증상 있음" : "없음"}</td></tr>`).join("") || `<tr><td colspan="3">아직 없어요</td></tr>`}</tbody></table>`
-      : `<div class="mrow"><span>기록한 날</span><b>${P.nDays} / ${MIN_DAYS}일</b></div>${bar(P.nDays, MIN_DAYS)}<div class="mrow"><span>증상 있던 날</span><b>${P.nSick} / ${MIN_SICK}일</b></div>${bar(P.nSick, MIN_SICK, "warn")}`;
+    const more = P.ready || recent.length ? `<table class="tbl"><thead><tr><th>날짜</th><th>전날 본 가능성</th><th>실제</th></tr></thead><tbody>${recent.map(r => `<tr><td>${esc(shortDay(r.day))}</td><td>${level(r.pPrev)[1]}</td><td>${r.y ? "증상 있음" : "없음"}</td></tr>`).join("") || `<tr><td colspan="3">아직 없어요</td></tr>`}</tbody></table>`
+      : `<p class="small">기록한 날이 ${MIN_DAYS}일, 증상 있던 날이 ${MIN_SICK}일이 되면 내일 가능성을 보여 드려요. 지금 ${P.nDays}일, ${P.nSick}일이에요.</p>`;
     return card("tomorrow", "내일", midDay(tom), status, tiles, "진단이 아니에요. 평소보다 잦아지거나 강해지면 병원에 먼저 연락해 보세요.", more, P.ready ? "지난 내일 예측과 실제" : "얼마나 모였나");
   }
-  const GROUPS = [["heart", "심박·호흡·산소", /심박|호흡|산소|VO2|심폐/], ["act", "활동", /운동|에너지|걸음|거리|층|속도|보행|일광|서 있/], ["life", "수면·약·컨디션·증상", /수면|약|컨디션|증상|지속|강도|기분|메모/]];
-  function groupOf(h) { for (const [k, , re] of GROUPS) if (re.test(h)) return k; return "etc"; }
+  const GROUPS = [["heart", /심박|호흡|산소|VO2|심폐/], ["act", /운동|에너지|걸음|거리|층|속도|보행|일광|서 있/], ["life", /수면|약|컨디션|증상|지속|강도|기분|메모/]];
+  function groupOf(h) { for (const [k, re] of GROUPS) if (re.test(h)) return k; return "etc"; }
   const unitOf = h => { const m = h.match(/\(([^)]+)\)\s*$/); return m ? m[1] : ""; };
   const nameOf = h => h.replace(/\s*\([^)]*\)\s*$/, "");
   function spark(list, h, selDay) {
-    const pts = list.slice(-30).map(d => ({ day: d.day, c: d.cells[h] })); const vals = pts.filter(p => p.c && p.c.lo != null);
-    if (vals.length < 2) return `<span class="sp-none"></span>`;
-    const W = 120, Hh = 34, n = pts.length, lo = Math.min(...vals.map(p => p.c.lo)), hi = Math.max(...vals.map(p => p.c.hi)), span = hi - lo || 1;
-    const X = i => 4 + (W - 8) * (n === 1 ? .5 : i / (n - 1)), Y = v => Hh - 4 - (Hh - 8) * ((v - lo) / span);
-    let band = "", line = "", pen = false, dot = "";
+    const pts = list.slice(-30).map(d => ({ day: d.day, c: d.cells[h] })), vals = pts.filter(p => p.c && p.c.lo != null);
+    if (!vals.length) return `<span class="sp-none"></span>`;
+    const sp = specOf(h), base = baseOf(list, h, selDay), Wd = 140, Hh = 40, n = pts.length;
+    let lo = Math.min(...vals.map(p => p.c.lo)), hi = Math.max(...vals.map(p => p.c.hi)); if (base.ready) { lo = Math.min(lo, base.lo); hi = Math.max(hi, base.hi); }
+    if (hi === lo) { lo -= 1; hi += 1; }
+    const X = i => 8 + (Wd - 16) * (n === 1 ? .5 : i / (n - 1)), Y = v => Hh - 6 - (Hh - 12) * ((v - lo) / (hi - lo));
+    const band = base.ready ? `<rect x="2" y="${Y(base.hi).toFixed(1)}" width="${Wd - 4}" height="${Math.max(1, Y(base.lo) - Y(base.hi)).toFixed(1)}" rx="3" class="sp-band"/>` : "";
+    let line = "", pen = false, marks = "";
     pts.forEach((p, i) => { if (!p.c || p.c.lo == null) { pen = false; return; }
-      if (p.c.hi !== p.c.lo) band += `<line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${Y(p.c.lo).toFixed(1)}" y2="${Y(p.c.hi).toFixed(1)}" class="sp-band"/>`;
-      const mid = (p.c.lo + p.c.hi) / 2; line += (pen ? "L" : "M") + X(i).toFixed(1) + " " + Y(mid).toFixed(1); pen = true;
-      if (p.day === selDay) dot = `<circle cx="${X(i).toFixed(1)}" cy="${Y(mid).toFixed(1)}" r="3.2" class="sp-dot"/>`; });
-    return `<svg class="spark" viewBox="0 0 ${W} ${Hh}" aria-hidden="true">${band}<path d="${line}" class="sp-line"/>${dot}</svg>`;
+      const m = mid(p.c), x = X(i).toFixed(1), y = Y(m).toFixed(1); line += (pen ? "L" : "M") + x + " " + y; pen = true;
+      if (p.c.hi !== p.c.lo) marks += `<line x1="${x}" x2="${x}" y1="${Y(p.c.lo).toFixed(1)}" y2="${Y(p.c.hi).toFixed(1)}" class="sp-rng"/>`;
+      const sel = p.day === selDay;
+      marks += `<g class="sp-pt${sel ? " sel" : ""}" data-day="${p.day}" tabindex="0" role="button" aria-label="${esc(midDay(p.day))} ${esc(p.c.v)}"><title>${esc(shortDay(p.day))} · ${esc(p.c.v)}${sp.unit ? " " + esc(sp.unit) : ""}</title><circle cx="${x}" cy="${y}" r="12" class="sp-hit"/><circle cx="${x}" cy="${y}" r="${sel ? 4.5 : 3}" class="sp-dot"/></g>`; });
+    return `<svg class="spark" viewBox="0 0 ${Wd} ${Hh}">${band}<path d="${line}" class="sp-line"/>${marks}</svg>`;
+  }
+  function valueCell(list, d, h) {
+    const sp = specOf(h), c = d.cells[h];
+    if (!c) return `<b class="dv-v">–</b><span class="dv-s"></span>`;
+    const txt = c.lo != null ? (c.lo === c.hi ? fmtV(c.lo, sp.dp) : `${fmtV(c.lo, sp.dp)}–${fmtV(c.hi, sp.dp)}`) : c.v;
+    const shown = /^수면$/.test(h) && c.lo != null ? fmtSleep(c.lo) : txt;
+    const st = c.lo != null ? [judge(baseOf(list, h, d.day), mid(c)), delta(list, d.day, mid(c), x => mid(x.cells[h]), sp.dp, sp.up, /^수면$/.test(h) ? (x => fmtSleep(x)) : null)].filter(Boolean).join(" ") : "";
+    return `<b class="dv-v">${esc(shown)}${sp.unit && c.lo != null && !/^수면$/.test(h) ? `<small> ${esc(sp.unit)}</small>` : ""}</b><span class="dv-s">${st}</span>`;
   }
   function groupView(d, list, compact) {
     const hs = state.headers.filter(h => h && h !== state.whenH);
     const by = { heart: [], act: [], life: [], etc: [] }; hs.forEach(h => by[groupOf(h)].push(h));
     const order = [["life", "수면·약·컨디션·증상"], ["heart", "심박·호흡·산소"], ["act", "활동"], ["etc", "그 밖의 기록"]];
     return order.filter(([k]) => by[k].length).map(([k, label]) => {
-      const rows = by[k].filter(h => !compact || d.cells[h]).map(h => { const c = d.cells[h], u = unitOf(h);
-        return `<li><span class="dv-n">${esc(nameOf(h))}${u ? ` <small>${esc(u)}</small>` : ""}</span><b class="dv-v">${c ? esc(c.v) : "–"}</b>${compact ? "" : spark(list, h, d.day)}</li>`; }).join("");
-      return rows ? `<div class="dv-g"><h3>${label}</h3><ul class="dv">${rows}</ul></div>` : "";
+      const rows = by[k].filter(h => !compact || d.cells[h]).map(h => `<li><span class="dv-n">${esc(nameOf(h))}</span>${valueCell(list, d, h)}${compact ? "" : `<span class="dv-c">${spark(list, h, d.day)}</span>`}</li>`).join("");
+      return rows ? `<div class="dv-g"><h3>${label}</h3><ul class="dv${compact ? " compact" : ""}">${rows}</ul></div>` : "";
     }).join("") || `<p class="small">이날은 적힌 값이 없어요.</p>`;
   }
-  function dataSec(list, B) {
+  function dataSec(list) {
     if (!list.length) return `<section class="data" id="data"><h2>모든 기록</h2><p class="small">아직 기록이 없어요.</p></section>`;
     const days = list.map(d => d.day); if (!days.includes(state.selDay)) state.selDay = days[days.length - 1];
     const i = days.indexOf(state.selDay), d = list[i];
-    const h = d.hourly || [], hourly = h.length > 1 ? `<div class="dv-g wide"><h3>${esc(shortDay(d.day))} 시간별</h3><div class="tw"><table class="tbl"><thead><tr><th>시각</th>${state.headers.filter(x => x && x !== state.whenH).map(x => `<th>${esc(nameOf(x))}</th>`).join("")}</tr></thead><tbody>${
-      h.map(x => `<tr><td>${pad(x.w.hour)}:${pad(x.w.min)}</td>${state.headers.map((hh, ci) => hh && hh !== state.whenH ? `<td>${esc(x.r[ci] || "")}</td>` : "").join("")}</tr>`).join("")}</tbody></table></div></div>` : "";
+    const h = d.hourly || [], cols = state.headers.map((x, ci) => ({ x, ci })).filter(o => o.x && o.x !== state.whenH);
+    const hourly = h.length > 1 ? `<div class="dv-g wide"><h3>${esc(shortDay(d.day))} 시간별</h3><div class="tw"><table class="tbl"><thead><tr><th>시각</th>${cols.map(o => `<th>${esc(nameOf(o.x))}</th>`).join("")}</tr></thead><tbody>${
+      h.map(x => `<tr><td>${pad(x.w.hour)}:${pad(x.w.min)}</td>${cols.map(o => `<td>${esc(x.r[o.ci] || "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>` : "";
     return `<section class="data" id="data" aria-labelledby="h-data"><header class="data-h"><h2 id="h-data">모든 기록</h2>
 <div class="pick"><button type="button" id="dprev" aria-label="전날"${i ? "" : " disabled"}>‹</button><select id="dsel" aria-label="날짜 고르기">${days.slice().reverse().map(k => `<option value="${k}"${k === state.selDay ? " selected" : ""}>${esc(midDay(k))}${list[days.indexOf(k)].sick ? " · 증상" : ""}</option>`).join("")}</select><button type="button" id="dnext" aria-label="다음 날"${i < days.length - 1 ? "" : " disabled"}>›</button></div></header>
-<p class="small">시트에 있는 모든 칸을 묶어서 보여 드려요. 작은 그래프는 최근 30일 흐름이고, 점이 고른 날이에요.</p>
+<p class="small">그래프는 최근 30일이에요. 굵은 점이 고른 날이고, 점을 누르면 그날로 바뀌어요. 옅은 띠는 평소 범위예요(기록 ${BASE_MIN}일부터).</p>
 <div class="dv-grid">${groupView(d, list, false)}${hourly}</div></section>`;
   }
   function banner(m) {
@@ -369,7 +459,7 @@ ${banner(m)}
 <nav class="tabs" role="tablist" aria-label="보기 선택">${TABS.map(([k, v]) => `<button type="button" role="tab" data-t="${k}">${v}</button>`).join("")}</nav>
 <div class="cols">${pastSec(list, today, RP)}${todaySec(list, today, P)}${tomorrowSec(list, today, P, RP)}</div>
 <p class="sos"><b>바로 119</b> 발작 5분 이상 · 깨어나지 않고 연달아 · 숨쉬기 힘듦 · 머리를 다침 · 한쪽 마비나 말이 어눌함 · 물속 · 처음 겪는 증상</p>
-${dataSec(list, B)}
+${dataSec(list)}
 <footer>진단이 아니라 담당 선생님과 상의할 참고 자료예요.<br>구글 시트 "시간별 기록" 탭(2026-12-22부터)만 읽어요. 기록한 사람의 동의로 공개한 실제 기록이에요. © FUNBOX STUDIO</footer>`;
     app.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { setTab(b.dataset.t); history.replaceState(null, "", "#" + b.dataset.t); });
     app.querySelectorAll("details.cmore").forEach(el => el.ontoggle = () => { state.open[el.dataset.k] = el.open; });
@@ -377,6 +467,7 @@ ${dataSec(list, B)}
     if (sel) sel.onchange = () => { state.selDay = sel.value; render(); };
     const mv = k => () => { const i = days.indexOf(state.selDay) + k; if (i >= 0 && i < days.length) { state.selDay = days[i]; render(); const s = document.getElementById("dsel"); if (s) s.focus(); } };
     const pv = document.getElementById("dprev"), nx = document.getElementById("dnext"); if (pv) pv.onclick = mv(-1); if (nx) nx.onclick = mv(1);
+    app.querySelectorAll(".sp-pt").forEach(el => { const go = () => { state.selDay = el.dataset.day; render(); }; el.onclick = go; el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
     const rf = document.getElementById("rf"); if (rf) rf.onclick = load;
     setTab(state.tab);
     if (g.HealthBuddy3D && state.mood) { try { g.HealthBuddy3D.mount(app.querySelector(".buddy-slot"), state.mood); } catch (e) {  } }
