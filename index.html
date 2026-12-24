@@ -17,7 +17,7 @@ button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px soli
 .bubble{position:relative;margin:0;background:var(--soft);border-radius:16px;padding:12px 16px;font-size:17px;font-weight:600}
 .bubble::before{content:"";position:absolute;left:-7px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:0;border-right-color:var(--soft)}
 .rb-shell{fill:#eef1f6;stroke:#b8c2d0;stroke-width:2}.rb-screen{fill:#1f2a3a}.rb-trim{fill:#7aa7d9}.rb-glow{fill:#7ff0ff}.rb-gl{fill:none;stroke:#7ff0ff;stroke-width:3.5;stroke-linecap:round}
-.rb-stem{stroke:#7aa7d9;stroke-width:3;stroke-linecap:round}.rb-lamp{fill:#c9b37a}.rb-lamp.on{fill:#ffd25e}.bd-heart{fill:#ef7a86}.bd-shadow{fill:var(--line)}
+.rb-stem{stroke:#7aa7d9;stroke-width:3;stroke-linecap:round}.rb-lamp{fill:#c9b37a}.rb-lamp.on{fill:#ffd25e}.rb-lamp.care1{fill:#ffc23d}.rb-lamp.care2{fill:#ff7a2e}@media (prefers-reduced-motion:no-preference){.rb-lamp.care1{animation:lampP 2.4s ease-in-out infinite}.rb-lamp.care2{animation:lampP 1.4s ease-in-out infinite}@keyframes lampP{50%{opacity:.45}}}.bd-heart{fill:#ef7a86}.bd-shadow{fill:var(--line)}
 /* 세 칸: 같은 틀 */
 .tabs{display:none}
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
@@ -153,13 +153,17 @@ button,select{border-radius:14px}
   const REPLAY_MAX = 60;
   const app = typeof document !== "undefined" ? document.getElementById("app") : null;
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const parseCSV = t => { const out = []; let row = [], cur = "", q = false;
+  const norm = v => { let s = String(v == null ? "" : v);
+    try { s = s.normalize("NFKC"); } catch (e) {  }
+    return s.replace(/[\u200B-\u200D\u2060\uFEFF]/g, "").replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000\t]/g, " ")
+      .replace(/[\u301C\u223C\u2053\u02DC]/g, "~").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/ {2,}/g, " ").trim(); };
+  const parseCSV = t => { t = String(t || "").replace(/^\uFEFF/, ""); const out = []; let row = [], cur = "", q = false;
     for (let i = 0; i < t.length; i++) { const ch = t[i];
       if (q) { if (ch === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
       else if (ch === '"') q = true; else if (ch === ",") { row.push(cur); cur = ""; }
       else if (ch === "\n") { row.push(cur.replace(/\r$/, "")); out.push(row); row = []; cur = ""; } else if (ch !== "\r") cur += ch; }
     if (cur || row.length) { row.push(cur); out.push(row); }
-    return out; };
+    return out.map(r => r.map(norm)).filter(r => r.some(v => v)); };
   const pad = n => String(n).padStart(2, "0");
   const parseWhen = s => { const m = String(s || "").trim().match(/^(\d{4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})\.?(?:\s+(\d{1,2}):(\d{2}))?/);
     if (!m) return null; return { day: `${m[1]}-${pad(m[2])}-${pad(m[3])}`, hour: m[4] != null ? +m[4] : null, min: m[5] != null ? +m[5] : 0 }; };
@@ -170,9 +174,12 @@ button,select{border-radius:14px}
   const WD = "일월화수목금토", wday = k => WD[new Date(dayNum(k) * 864e5).getUTCDay()];
   const shortDay = k => `${+k.slice(5, 7)}/${+k.slice(8, 10)}`;
   const midDay = k => `${+k.slice(5, 7)}월 ${+k.slice(8, 10)}일 (${wday(k)})`;
-  const num = v => { const s = String(v == null ? "" : v).replace(/,/g, "").trim(); if (!s || !/^-?\d+(\.\d+)?$/.test(s)) return null; return +s; };
-  const range = v => { const m = String(v || "").replace(/,/g, "").match(/(-?\d+(?:\.\d+)?)\s*[~\-–]\s*(-?\d+(?:\.\d+)?)/); if (m) return [+m[1], +m[2]]; const n = num(v); return n == null ? null : [n, n]; };
-  const hm = v => { const m = String(v || "").trim().match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] + +m[2] / 60 : null; };
+  const thou = s => /^[-+]?\d{1,3}(,\d{3})+(\.\d+)?(\D.*)?$/.test(s) ? s.replace(/,/g, "") : s;
+  const num = v => { const s = thou(norm(v)); const m = s.match(/^([-+]?\d+(?:\.\d+)?)\s*(%|[a-zA-Z°/]+|회\/분|회|점|번|분|kcal|bpm)?$/i); return m ? +m[1] : null; };
+  const range = v => { const s = norm(v).replace(/\d{1,3}(?:,\d{3})+(?!\d)/g, x => x.replace(/,/g, "")); const m = s.match(/(-?\d+(?:\.\d+)?)\s*[a-zA-Z%]*\s*(?:~|-|to)\s*(-?\d+(?:\.\d+)?)/i); if (m) { const a = +m[1], b = +m[2]; return [Math.min(a, b), Math.max(a, b)]; } const n = num(s); return n == null ? null : [n, n]; };
+  const hm = v => { const s = norm(v); let m = s.match(/^(\d{1,2}):(\d{2})/); if (m) return +m[1] + +m[2] / 60;
+    m = s.match(/^(\d{1,2}(?:\.\d+)?)\s*(?:시간|h|hr|hrs)\s*(?:(\d{1,2})\s*(?:분|m|min)?)?$/i); if (m) return +m[1] + (m[2] ? +m[2] / 60 : 0);
+    m = s.match(/^(\d{1,3})\s*(?:분|m|min)$/i); return m ? +m[1] / 60 : null; };
   const fmtHM = h => h == null ? "" : `${Math.floor(h)}:${pad(Math.round((h % 1) * 60))}`;
   const fmtSleep = h => { if (h == null) return ""; const H = Math.floor(h), M = Math.round((h % 1) * 60); return M ? `${H}시간 ${M}분` : `${H}시간`; };
   const fmtN = n => n == null ? "" : (Math.round(n * 10) / 10).toLocaleString("ko-KR");
@@ -182,7 +189,7 @@ button,select{border-radius:14px}
     sStart: "증상 시작", sym: "증상", dur: "지속 시간", inten: "강도", med: "약 복용", cond: "컨디션" };
   const SUM_RE = /운동 시간|에너지|걸음|거리|층수|일광|카페인|수분/;
   function build(rows) {
-    const H = (rows[0] || []).map(h => String(h || "").trim());
+    const H = (rows[0] || []).map(h => norm(h));
     const idx = {}; for (const k in K) idx[k] = H.indexOf(K[k]);
     const known = new Set(Object.values(idx).filter(i => i >= 0));
     const extraCols = H.map((h, i) => ({ h, i })).filter(c => c.h && !known.has(c.i));
@@ -210,9 +217,9 @@ button,select{border-radius:14px}
       H.forEach((h, ci) => { if (!h || ci === wi) return;
         const vals = R.map(r => String(r[ci] == null ? "" : r[ci]).trim()).filter(Boolean); if (!vals.length) return;
         let lo = null, hi = null, v;
-        const isHM = vals.every(x => /^\d{1,2}:\d{2}/.test(x));
+        const isHM = vals.every(x => /^\d{1,2}:\d{2}/.test(x)) || (/수면|잠/.test(h) && vals.every(x => hm(x) != null));
         if (isHM) { const x = hm(vals[vals.length - 1]); lo = hi = x; v = fmtSleep(x); }
-        else if (vals.some(x => /~/.test(x))) { for (const x of vals) { const q = range(x); if (q) { lo = lo == null ? q[0] : Math.min(lo, q[0]); hi = hi == null ? q[1] : Math.max(hi, q[1]); } } v = lo == null ? vals[vals.length - 1] : (lo === hi ? fmtN(lo) : `${fmtN(lo)}~${fmtN(hi)}`); }
+        else if (vals.some(x => /\d\s*[a-zA-Z%]*\s*(~|\s-\s|-)\s*\d/.test(x) && !/^\d{4}-\d/.test(x))) { for (const x of vals) { const q = range(x); if (q) { lo = lo == null ? q[0] : Math.min(lo, q[0]); hi = hi == null ? q[1] : Math.max(hi, q[1]); } } v = lo == null ? vals[vals.length - 1] : (lo === hi ? fmtN(lo) : `${fmtN(lo)}~${fmtN(hi)}`); }
         else if (SUM_RE.test(h) && vals.every(x => num(x) != null)) { lo = hi = vals.reduce((a, x) => a + num(x), 0); v = fmtN(lo); }
         else { v = vals[vals.length - 1]; const n = num(String(v).replace(/%$/, "")); if (n != null) lo = hi = n; }
         out.cells[h] = { v, lo, hi };
@@ -330,17 +337,21 @@ button,select{border-radius:14px}
   const bar = (v, max, cls) => `<div class="mbar ${cls || ""}" role="presentation"><i style="width:${Math.min(100, Math.round(v / max * 100))}%"></i></div>`;
   const rng2 = r => r ? (r[0] === r[1] ? fmtN(r[0]) : `${fmtN(r[0])}~${fmtN(r[1])}`) : "";
   function mood(d, P) {
-    const care = !!(P && P.ready && (P.pToday >= LV_HIGH || P.pTom >= LV_HIGH));
-    if (!d) return { face: "wait", mouth: 0, sleepy: false, leaf: "down", heart: false, cond: null, med: null, care, say: "오늘 기록을 기다리고 있어요" };
+    const lv = p => p == null ? 0 : p >= LV_HIGH ? 2 : p >= LV_MID ? 1 : 0;
+    const ready = !!(P && P.ready), lt = ready ? lv(P.pToday) : 0, lm = ready ? lv(P.pTom) : 0, care = Math.max(lt, lm);
+    const careSay = !care ? "" : lt === 2 ? "오늘은 가능성이 높아요. 곁에서 살펴봐 주세요" : lm === 2 ? "내일은 가능성이 높아요. 미리 살펴봐 주세요"
+      : lt === 1 ? "오늘은 조금 살펴봐 주세요" : "내일은 조금 살펴봐 주세요";
+    const base = { care, careDay: lt >= lm ? "today" : "tomorrow" };
+    if (!d) return Object.assign(base, { face: "wait", mouth: 0, sleepy: false, leaf: "down", heart: false, cond: null, med: null, say: careSay ? `${careSay} · 오늘 기록을 기다리고 있어요` : "오늘 기록을 기다리고 있어요" });
     const c = d.cond, mouth = c == null ? 0.3 : c >= 4 ? 1 : c === 3 ? 0.4 : c === 2 ? 0 : -0.3;
     const sleepy = d.sleep != null && d.sleep < 6, mt = medTaken(d.med);
     const say = [];
     if (d.sick) say.push("오늘은 몸을 아끼며 쉬어 가요");
-    else if (c != null) say.push(c >= 4 ? "컨디션이 좋아요" : c === 3 ? "컨디션은 보통이에요" : "컨디션이 조금 처져요");
+    if (careSay) say.push(careSay);
+    if (!d.sick && c != null) say.push(c >= 4 ? "컨디션이 좋아요" : c === 3 ? "컨디션은 보통이에요" : "컨디션이 조금 처져요");
     if (mt === true) say.push("약도 챙겼어요"); else if (mt === false) say.push("약 기록을 확인해 주세요");
     if (d.sleep != null) say.push(sleepy ? `잠이 ${fmtSleep(d.sleep)}로 짧았어요` : `${fmtSleep(d.sleep)} 잤어요`);
-    if (P && P.ready && !d.sick && P.pTom >= LV_HIGH) say.push("내일은 조금 더 살펴봐 주세요");
-    return { face: "ok", mouth, sleepy, leaf: mt ? "up" : "down", heart: d.sick, cond: c, med: mt, care, say: say.slice(0, 3).join(" · ") || "오늘 기록이 들어왔어요" };
+    return Object.assign(base, { face: "ok", mouth, sleepy, leaf: mt ? "up" : "down", heart: d.sick, cond: c, med: mt, say: say.slice(0, 3).join(" · ") || "오늘 기록이 들어왔어요" });
   }
   function buddy(m, size) {
     const mY = 60, curve = 7 * m.mouth;
@@ -348,7 +359,7 @@ button,select{border-radius:14px}
       : m.sleepy || m.heart ? `<path d="M40 49 h10 M70 49 h10" class="rb-gl"/>`
       : `<rect x="41" y="41" width="9" height="14" rx="4.5" class="rb-glow"/><rect x="70" y="41" width="9" height="14" rx="4.5" class="rb-glow"/>`;
     const mouth = `<path d="M52 ${mY} Q60 ${mY + curve} 68 ${mY}" class="rb-gl"/>`;
-    const ant = `<path d="M60 18 V8" class="rb-stem"${m.leaf === "up" ? "" : ' transform="rotate(25 60 18)"'}/><circle cx="${m.leaf === "up" ? 60 : 64}" cy="${m.leaf === "up" ? 7 : 9}" r="5" class="${m.leaf === "up" ? "rb-lamp on" : "rb-lamp"}"/>`;
+    const ant = `<path d="M60 18 V8" class="rb-stem"${m.leaf === "up" ? "" : ' transform="rotate(25 60 18)"'}/><circle cx="${m.leaf === "up" ? 60 : 64}" cy="${m.leaf === "up" ? 7 : 9}" r="5" class="rb-lamp${m.care === 2 ? " care2" : m.care === 1 ? " care1" : m.leaf === "up" ? " on" : ""}"/>`;
     const heart = m.heart ? `<path d="M60 92 C54 86 47 89 50 95 C52 99 60 103 60 103 C60 103 68 99 70 95 C73 89 66 86 60 92Z" class="bd-heart"/>` : "";
     return `<svg class="buddy" width="${size}" height="${size}" viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="114" rx="26" ry="4" class="bd-shadow"/>${ant}
 <rect x="20" y="18" width="80" height="62" rx="28" class="rb-shell"/><rect x="31" y="30" width="58" height="38" rx="18" class="rb-screen"/>
@@ -770,7 +781,12 @@ function buildChar() {
     const tip = sph(.03, trim, 8); tip.position.set(0, 1.52, 0); const sh = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, 1.42, 6), M(0x5b6472)); sh.position.y = .7;
     const hook = new THREE.Mesh(new THREE.TorusGeometry(.05, .016, 6, 12, Math.PI), M(0x5b6472)); hook.rotation.z = Math.PI; hook.position.set(-.05, 0, 0);
     umb.add(can, tip, sh, hook); umb.position.set(.46, -.4, .05); umb.rotation.z = -.1; root.add(umb); umb.visible = false; }
-  return { root, headG, ant, ball, body, armL, armR, legL, legR, heart, scarf, umb, U, antM };
+  const shield = new THREE.Group();
+  { const rim = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .04, 24), M(0x7aa7d9, { roughness: .35, metalness: .2 })); rim.rotation.x = Math.PI / 2;
+    const face = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .045, 24), M(0xf4f6fa, { roughness: .3 })); face.rotation.x = Math.PI / 2;
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.065, 0), M(0xff9a4a, { emissive: 0xff7a2e, emissiveIntensity: .6 })); gem.scale.z = .5; gem.position.z = .03;
+    shield.add(rim, face, gem); shield.position.set(-.2, -.4, .36); shield.rotation.set(-.1, .25, 0); root.add(shield); shield.visible = false; shield.userData.gem = gem; }
+  return { root, headG, ant, ball, body, armL, armR, legL, legR, heart, scarf, umb, shield, U, antM };
 }
 function weatherFx(scene) {
   const g = new THREE.Group(); scene.add(g);
@@ -810,7 +826,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const bell = (u) => u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 2;
 const easeIO = (u) => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
 function targets(m) {
-  const c = m.cond, sick = !!m.heart, wait = m.face === "wait", sleepy = !!m.sleepy, care = !!m.care && !sick;
+  const c = m.cond, sick = !!m.heart, wait = m.face === "wait", sleepy = !!m.sleepy, care = +m.care || 0;
   const T = { open: 1, happy: 0, lid: 0, tilt: 0, mouth: .35, mw: .075, mo: 0, blush: .25, energy: .55, sink: 0, hug: 0, glow: 1, lookY: 0, name: "calm" };
   if (wait) Object.assign(T, { mouth: .12, mw: .05, energy: .45, name: "wait" });
   else if (sick) Object.assign(T, { open: .9, happy: .85, mouth: .3, mw: .06, blush: .7, energy: .12, sink: 1, hug: 1, glow: .8, name: "rest" });
@@ -818,9 +834,10 @@ function targets(m) {
     if (c != null && c >= 4) Object.assign(T, { mouth: 1.25, mw: .09, blush: .8, energy: 1, name: "happy" });
     else if (c != null && c <= 2) Object.assign(T, { mouth: -.2, mw: .06, lid: .35, tilt: .14, energy: .28, lookY: -.4, name: "low" });
     if (sleepy) Object.assign(T, { open: .55, lid: Math.max(T.lid, .45), mouth: Math.min(T.mouth, .1), energy: Math.min(T.energy, .35), name: T.name === "happy" ? "happyTired" : "tired" });
-    if (care) Object.assign(T, { tilt: .3, lid: Math.max(T.lid, .2), mouth: Math.min(T.mouth, .15), energy: Math.min(T.energy, .4), name: "care" });
   }
-  T.med = m.med === true; T.sleepy = sleepy && !sick && !wait; T.sick = sick; T.wait = wait;
+  if (care === 1 && !sick) Object.assign(T, { tilt: Math.max(T.tilt, .12), mouth: Math.min(T.mouth, .3), energy: Math.min(T.energy, .5), name: T.name === "wait" ? "wait" : "watch" });
+  if (care === 2 && !sick) Object.assign(T, { tilt: .3, lid: Math.max(T.lid, .15), mouth: Math.min(T.mouth, .12), mw: .055, energy: Math.min(T.energy, .3), sink: .3, name: "care" });
+  T.med = m.med === true; T.sleepy = sleepy && !sick && !wait; T.sick = sick; T.wait = wait; T.care = care; T.guard = care === 2 ? 1 : 0;
   return T;
 }
 function gestureList(T) {
@@ -830,11 +847,13 @@ function gestureList(T) {
   if (T.name === "happy" || T.name === "happyTired") g.push("bounce", "wave", "smile");
   else if (T.med) g.push("wave");
   if (T.sleepy) g.push("yawn", "yawn", "stretch");
-  if (T.name === "low" || T.name === "care") g.push("sigh");
+  if (T.name === "low") g.push("sigh");
+  if (T.care === 1) g.push("look", "check");
+  if (T.care === 2) return ["check", "check", "nod", "breathe"];
   return g;
 }
-const DUR = { look: 2.6, peek: 2.2, tilt: 2, nod: 1.2, bounce: 1.3, wave: 1.8, smile: 1.6, yawn: 2.4, stretch: 2.4, sigh: 2, breathe: 3, hello: 1.8 };
-const FACE_KEYS = ["open", "happy", "lid", "tilt", "mouth", "mw", "mo", "blush", "energy", "sink", "hug", "glow", "lookY"];
+const DUR = { check: 2.2, look: 2.6, peek: 2.2, tilt: 2, nod: 1.2, bounce: 1.3, wave: 1.8, smile: 1.6, yawn: 2.4, stretch: 2.4, sigh: 2, breathe: 3, hello: 1.8 };
+const FACE_KEYS = ["open", "happy", "lid", "tilt", "mouth", "mw", "mo", "blush", "energy", "sink", "hug", "glow", "lookY", "guard"];
 function step(dt) {
   const P = R.parts, m = R.mood || {}, T = targets(m), still = reduce(), U = P.U;
   if (!R.S) R.S = Object.assign({}, T, { lookX: 0, lookYv: 0, armL: -.15, armR: .15, armLx: 0, armRx: 0, headY: 0, headX: 0, headZ: 0, antA: 0, antV: 0, pop: still ? 1 : 0 });
@@ -869,6 +888,7 @@ function step(dt) {
   ul = on("tilt"); if (ul >= 0) { hZ += g.side * bell(ul) * .28; ly += bell(ul) * .4; }
   ul = on("nod"); if (ul >= 0) hX += Math.sin(ul * Math.PI * 2) * .14 * Math.sqrt(bell(ul));
   ul = on("sigh"); if (ul >= 0) { hX += bell(ul) * .16; ly -= bell(ul) * .6; }
+  ul = on("check"); if (ul >= 0) { const v = bell(ul); hY *= 1 - v; lx *= 1 - v; ly = ly * (1 - v); hX += Math.sin(ul * Math.PI * 3) * .05 * v; hZ += .12 * v; }
   ul = on("yawn"); if (ul >= 0) hX -= bell(ul) * .2;
   if (T.sleepy) hZ += Math.sin(sp * .6) * .06;
   const kh = still ? 1 : 1 - Math.exp(-dt * 7), kl = still ? 1 : 1 - Math.exp(-dt * 12);
@@ -877,7 +897,12 @@ function step(dt) {
   P.headG.rotation.set(S.headX, S.headY, S.headZ);
   if (!still && dt > 0) { const vel = (S.headY - pY) / dt; S.antV += (-60 * S.antA - 7 * S.antV - vel * 6) * dt; S.antA += S.antV * dt; }
   P.ant.rotation.z = clamp(S.antA, -.6, .6) + (T.med ? 0 : .5); P.ant.rotation.x = T.sleepy ? .2 : 0;
-  P.antM.emissiveIntensity = T.med ? (still ? .3 : .25 + .25 * (Math.sin(sp * 2) * .5 + .5)) : T.wait && !still ? (Math.sin(sp * 3) > .6 ? .35 : 0) : 0;
+  const pulse = (f) => still ? .6 : .5 + .5 * Math.sin(sp * f);
+  if (T.care === 2) { P.antM.color.setHex(0xff8a3d); P.antM.emissive.setHex(0xff6a1e); P.antM.emissiveIntensity = .25 + .65 * pulse(4.2); }
+  else if (T.care === 1) { P.antM.color.setHex(0xffc94a); P.antM.emissive.setHex(0xffb020); P.antM.emissiveIntensity = .15 + .45 * pulse(2.4); }
+  else { P.antM.color.setHex(0xffd25e); P.antM.emissive.setHex(0xffb020);
+    P.antM.emissiveIntensity = T.med ? (still ? .3 : .25 + .25 * (Math.sin(sp * 2) * .5 + .5)) : T.wait && !still ? (Math.sin(sp * 3) > .6 ? .35 : 0) : 0; }
+  if (T.care) P.ant.rotation.z = clamp(S.antA, -.6, .6);
   let mouth = S.mouth, mo = S.mo, open = S.open, happy = S.happy, wink = 0;
   ul = on("smile"); if (ul >= 0) { happy = Math.max(happy, bell(ul)); mouth = Math.max(mouth, 1); }
   ul = on("hello"); if (ul >= 0) { happy = Math.max(happy, bell(ul) * .9); mouth = Math.max(mouth, .9); }
@@ -894,10 +919,12 @@ function step(dt) {
   ul = on("bounce"); if (ul >= 0) { const v = bell(ul); aL -= .7 * v; aR += .7 * v; }
   ul = on("yawn"); if (ul >= 0) { const v = bell(ul); aR += 1.6 * v; aRx -= .9 * v; }
   if (R.wx.umb) { aR = .55; aRx = -.15; }
+  aL = aL * (1 - S.guard) + .55 * S.guard; aLx = aLx * (1 - S.guard) - .7 * S.guard;
   aL = aL * (1 - S.hug) - .9 * S.hug; aR = aR * (1 - S.hug) + .9 * S.hug; aLx = aLx * (1 - S.hug) - .6 * S.hug; aRx = aRx * (1 - S.hug) - .6 * S.hug;
   const ka = still ? 1 : 1 - Math.exp(-dt * 9);
   S.armL += (aL - S.armL) * ka; S.armR += (aR - S.armR) * ka; S.armLx += (aLx - S.armLx) * ka; S.armRx += (aRx - S.armRx) * ka;
   P.armL.rotation.set(S.armLx, 0, S.armL); P.armR.rotation.set(S.armRx, 0, S.armR);
+  P.shield.visible = S.guard > .05 && S.hug < .5; P.shield.scale.setScalar(clamp(S.guard, 0, 1)); P.shield.userData.gem.material.emissiveIntensity = .4 + .4 * pulse(4.2);
   P.heart.visible = S.hug > .5; P.heart.scale.setScalar(clamp((S.hug - .5) * 2, 0, 1) * (1 + Math.sin(sp * 1.3) * .04));
   P.legL.position.y = P.legR.position.y = -.82 + .08 * S.sink;
   weatherStep(dt, sp, still);
