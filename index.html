@@ -300,7 +300,7 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
     const tom = numToDay(dayNum(today) + 1), todayRec = list.find(d => d.day === today);
     let status, tiles;
     if (!P.ready) {
-      status = statusBox("wait", "…", "기록 모으는 중", `기록 ${MIN_DAYS}일 · 증상 있던 날 ${MIN_SICK}일이 쌓이면 보여요`);
+      status = statusBox("wait", "…", "기록 모으는 중", `${MIN_DAYS}일 기록이 모이면 보여요`);
       tiles = tile("기록한 날", `${P.nDays} / ${MIN_DAYS}일`, P.nDays >= MIN_DAYS ? "채웠어요" : `${MIN_DAYS - P.nDays}일 남음`) + tile("증상 있던 날", `${P.nSick} / ${MIN_SICK}일`, P.nSick >= MIN_SICK ? "채웠어요" : "")
         + tile("오늘 기록", todayRec ? "들어왔어요" : "아직 없어요", "") + tile("최근 7일 증상", list.filter(d => d.sick && dayNum(today) - dayNum(d.day) < 7).length + "일", "");
     } else {
@@ -321,7 +321,7 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
   const nameOf = h => h.replace(/\s*\([^)]*\)\s*$/, "");
   function spark(list, h, selDay) {
     const pts = list.slice(-30).map(d => ({ day: d.day, c: d.cells[h] })); const vals = pts.filter(p => p.c && p.c.lo != null);
-    if (vals.length < 2) return `<span class="sp-none">${vals.length ? "하루치" : ""}</span>`;
+    if (vals.length < 2) return `<span class="sp-none"></span>`;
     const W = 120, Hh = 34, n = pts.length, lo = Math.min(...vals.map(p => p.c.lo)), hi = Math.max(...vals.map(p => p.c.hi)), span = hi - lo || 1;
     const X = i => 4 + (W - 8) * (n === 1 ? .5 : i / (n - 1)), Y = v => Hh - 4 - (Hh - 8) * ((v - lo) / span);
     let band = "", line = "", pen = false, dot = "";
