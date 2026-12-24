@@ -1,78 +1,73 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>건강 기록 대시보드</title><style>:root{--bg:#f5f6f8;--card:#fff;--text:#14171c;--muted:#6b7280;--line:#e6e8ec;--accent:#4f6bed;--ok:#1f9d6b;--warn:#e08a00;--danger:#e0413a;--unk:#dfe2e7;--night:#3b4a8f;--day:#9db8f5;--shadow:0 1px 2px rgba(16,24,40,.04),0 4px 16px rgba(16,24,40,.06)}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#171a21;--text:#e8eaee;--muted:#9aa1ad;--line:#262a33;--accent:#7c93ff;--unk:#2a2f39;--night:#8fa2ff;--day:#3d4d7a;--shadow:none}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-main{max-width:1320px;margin:0 auto;padding:24px 24px 48px}
-h1{font-size:24px;letter-spacing:-.02em;margin:0}h2{font-size:15px;font-weight:700;margin:0 0 14px;letter-spacing:-.01em}h2.mt{margin-top:22px}
-.muted{color:var(--muted);margin:2px 0 0;font-size:13px}
-.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:18px;flex-wrap:wrap}.topr{display:flex;gap:10px;align-items:center}
-.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:5px 10px;border-radius:99px}
-.live i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 var(--ok);animation:pulse 2.4s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(31,157,107,.5)}70%{box-shadow:0 0 0 7px rgba(31,157,107,0)}100%{box-shadow:0 0 0 0 rgba(31,157,107,0)}}
-button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:6px 12px;border-radius:10px;cursor:pointer}button:hover{border-color:var(--accent)}
-.hero{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 26px;border-radius:20px;background:var(--card);box-shadow:var(--shadow);border:1px solid var(--line);position:relative;overflow:hidden}
-.hero::before{content:"";position:absolute;inset:0 auto 0 0;width:6px;background:var(--c)}.hero.ok{--c:var(--ok)}.hero.warn{--c:var(--warn)}.hero.danger{--c:var(--danger)}
-.tag{font-size:12px;color:var(--muted);font-weight:600}.lv{font-size:40px;font-weight:800;letter-spacing:-.03em;color:var(--c);line-height:1.15;margin:4px 0 6px}
-.hero p{margin:4px 0}.hint{font-size:13px;color:var(--muted)}.hint b{color:var(--text)}
-.ring{width:130px;flex:none}.ring-bg{fill:none;stroke:var(--line);stroke-width:10}.ring-num{text-anchor:middle;font-size:24px;font-weight:800;fill:var(--text)}.ring-sub{text-anchor:middle;font-size:11px;fill:var(--muted)}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}.kpis.two{grid-template-columns:1fr 1fr;margin:0 0 12px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}.kpis.two .kpi{box-shadow:none;background:var(--bg)}
-.kpi span{display:block;font-size:12px;color:var(--muted)}.kpi b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em}.kpi em{font-style:normal;font-size:12px;color:var(--muted)}
-.sos{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;padding:12px 16px;border-radius:14px;background:color-mix(in srgb,var(--danger) 10%,var(--card));border:1px solid color-mix(in srgb,var(--danger) 30%,transparent);font-size:13px;margin-bottom:14px}.sos b{color:var(--danger);white-space:nowrap}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-bottom:14px;box-shadow:var(--shadow)}
-.note{font-size:12px;color:var(--muted);margin:10px 0 0}.sub{font-size:13px;font-weight:600;margin:16px 0 6px}.lead{margin:0 0 12px}
-.mrow{display:flex;justify-content:space-between;font-size:13px;margin:8px 0 4px}.mbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.mbar i{display:block;height:100%;background:var(--accent);border-radius:99px}.mbar.warn i{background:var(--warn)}
-.meter{margin-bottom:6px}
-.gaps{display:flex;flex-direction:column;gap:6px}.gb{display:grid;grid-template-columns:70px 1fr 40px 34px;align-items:center;gap:8px;font-size:13px;padding:3px 6px;border-radius:8px}.gb b{text-align:right}
-.gb.cur{background:color-mix(in srgb,var(--accent) 12%,transparent)}.gb.cur .mbar i{background:var(--accent)}.gb:not(.cur) .mbar i{background:color-mix(in srgb,var(--accent) 45%,var(--line))}.gb em{font-style:normal;font-size:11px;font-weight:700;color:var(--accent)}
-.why{list-style:none;padding:0;margin:10px 0 0;font-size:13px}.why li{padding:4px 0}.why li::before{content:"▲ ";color:var(--danger)}.why li.down::before{content:"▼ ";color:var(--ok)}
-.clock{width:100%;max-width:260px;display:block;margin:0 auto}.clock-bg{fill:var(--bg)}.seg-night{fill:var(--night)}.seg-day{fill:var(--day)}.clock-lab{font-size:10px;fill:var(--muted);text-anchor:middle}.clock-c{font-size:12px;fill:var(--muted);text-anchor:middle}
-.wd{display:flex;gap:8px;align-items:flex-end;height:130px}.wdc{flex:1;display:flex;flex-direction:column;align-items:center;font-size:12px}.wdb{width:100%;height:90px;display:flex;align-items:flex-end;background:var(--bg);border-radius:8px;overflow:hidden}.wdb i{width:100%;background:var(--accent);border-radius:8px 8px 0 0}.wdb i.we{background:var(--warn)}.wdc span{color:var(--muted)}
-.chart{width:100%;height:auto}.chart text{fill:var(--muted);font-size:11px}.chart .l{text-anchor:middle}.cal .cl{font-size:9px}
-.lgs{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-bottom:10px}.lgs i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.tl{list-style:none;padding:0;margin:0}.tl li{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}.tl li:last-child{border:0}.tl-d{min-width:54px;font-weight:700}.tl-d small,.tl-t small{display:block;font-weight:400;font-size:12px;color:var(--muted)}.tl-t{font-size:14px}
-.situ{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.situ li{background:var(--bg);border-radius:12px;padding:12px 14px}.situ b{display:block;font-size:14px}.situ small{font-size:12px;color:var(--muted)}
-footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-height:1.7}
-@media (max-width:760px){.kpis{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.hero{flex-direction:column;align-items:flex-start}.lv{font-size:34px}}
-
-.kpis.three{grid-template-columns:repeat(3,1fr);margin:0 0 14px}.kpis.three .kpi{box-shadow:none;background:var(--bg)}
-.curve{display:flex;gap:6px;align-items:flex-end}.cv{flex:1;display:flex;flex-direction:column;align-items:center;font-size:11px}.cvb{width:100%;height:70px;display:flex;align-items:flex-end;background:var(--bg);border-radius:6px;overflow:hidden}.cvb i{width:100%;background:color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:6px 6px 0 0}.cv.cur .cvb i{background:var(--accent)}.cv.cur b{color:var(--accent)}.cv span{color:var(--muted)}
-.ev{width:100%;border-collapse:collapse;font-size:13px}.ev th,.ev td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}.ev th:first-child{text-align:left;font-weight:600}.ev th small{display:block;font-weight:400;color:var(--muted);font-size:11px}.ev thead th{color:var(--muted);font-weight:600;font-size:12px}.ev td.good{color:var(--ok);font-weight:700}
-@media (max-width:760px){.kpis.three{grid-template-columns:1fr}}
-
-.period{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}.pin{display:flex;gap:10px}.pin label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:4px}
-.pin input{font:inherit;font-size:14px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px;color-scheme:light dark}
-.seg{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:12px}.seg button{border:0;background:transparent;padding:6px 10px;border-radius:9px}.seg button.on{background:var(--card);box-shadow:var(--shadow);font-weight:700}
-.pres{display:flex;align-items:baseline;gap:12px;margin:18px 0 4px}.pres b{font-size:44px;font-weight:800;letter-spacing:-.03em;color:var(--accent);line-height:1}.pres span{color:var(--muted);font-size:14px}
-
-.dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch}
-.dash>*{margin:0;min-width:0}.s4{grid-column:span 4}.s5{grid-column:span 5}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:1/-1}
-.dash .card{margin:0;display:flex;flex-direction:column}.dash .card>.note:last-child{margin-top:auto;padding-top:10px}
-.bigs{display:grid;grid-template-columns:1fr 1fr;gap:12px}.big{background:var(--bg);border-radius:16px;padding:16px 18px;border-top:4px solid var(--c)}
-.big.ok{--c:var(--ok)}.big.warn{--c:var(--warn)}.big.danger{--c:var(--danger)}
-.big span{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700}.big span small{font-weight:400;color:var(--muted);font-size:12px}
-.big b{display:block;font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1.05;margin:6px 0 10px;color:var(--c)}.big .mbar i{background:var(--c)}
-.pred h2{margin-bottom:12px}.tw{overflow-x:auto}.vt td,.vt th{white-space:nowrap}.ev td b.good{color:var(--ok)}.inten{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:12px;padding:10px 14px;background:var(--bg);border-radius:12px;font-size:13px;font-weight:600}.inten b{font-size:16px;font-weight:800;text-align:right}.inten b i{font-style:normal;white-space:nowrap}.inten span{white-space:nowrap}.inten .s3{color:var(--danger)}.inten .s2{color:var(--warn)}.inten .s1{color:var(--muted)}@media (max-width:760px){.inten{padding:10px 12px}.inten b{font-size:14px}}.vgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:16px}.vgrid .sub{margin:0 0 4px}.vgrid .ev{font-size:12px}.vgrid .ev th,.vgrid .ev td{padding:7px 6px}@media (max-width:1100px){.vgrid{grid-template-columns:1fr}}.dash .clock{max-width:300px}.dash .kpis{margin:0}
-.situ{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.seg{width:100%}.seg button{flex:1}.period{flex-direction:column;align-items:stretch}.pin label{flex:1}.pin input{width:100%}
-@media (max-width:1100px){.s4{grid-column:span 6}.s5,.s7,.s8,.m12{grid-column:1/-1}}
-@media (max-width:760px){main{padding:16px 12px 40px}.dash{gap:10px}.s4,.s5,.s7,.s8{grid-column:1/-1}.big b{font-size:40px}.bigs{gap:8px}.card{padding:16px}.hero{flex-direction:row;align-items:center;padding:18px 18px 18px 22px;gap:12px}.ring{width:92px}.lv{font-size:30px}.hint{font-size:12px}}
-
-.dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.dl div{background:var(--bg);border-radius:12px;padding:10px 12px}.dl span{display:block;font-size:12px;color:var(--muted)}.dl b{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em}.dl b small{font-size:12px;font-weight:600;color:var(--muted)}
-.wait{padding:18px;border-radius:16px;background:var(--bg)}.wait b{display:block;font-size:22px;font-weight:800;margin-bottom:10px}
-.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th,.tbl td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.tbl thead th{color:var(--muted);font-weight:600;font-size:12px}
-.chip{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}.chip.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
-.sym{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:12px;font-size:14px}.sym small{display:block;color:var(--muted);font-size:12px}
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>건강 기록 · 과거 오늘 내일</title><style>
+:root{--bg:#f4f5f7;--card:#fff;--text:#16191f;--muted:#5d6573;--line:#e3e6eb;--soft:#f1f3f6;--accent:#3d5bd9;--ok:#16794f;--ok-bg:#e6f4ed;--warn:#a85f00;--warn-bg:#fdf1de;--danger:#c62f28;--danger-bg:#fde9e7;--wait:#4b5563;--wait-bg:#eef0f3;--shadow:0 1px 2px rgba(16,24,40,.04),0 6px 20px rgba(16,24,40,.06);
+--bd-body:#ffd9bd;--bd-edge:#c98a63;--bd-ink:#3a2a20;--bd-cheek:#ffab9a;--bd-leaf:#5fb37f;--bd-heart:#ef7a86}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b22;--text:#eceef2;--muted:#a3abb8;--line:#2a2f39;--soft:#1f232c;--accent:#8aa0ff;--ok:#5fd19b;--ok-bg:#13291f;--warn:#f2b45c;--warn-bg:#2c2214;--danger:#ff8a80;--danger-bg:#331a19;--wait:#c3c9d3;--wait-bg:#232831;--shadow:none;--bd-edge:#e0a57f}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1180px;margin:0 auto;padding:20px 20px 48px}
+h1{font-size:24px;margin:0;letter-spacing:-.02em}h2{font-size:26px;margin:0;letter-spacing:-.02em}h3{font-size:15px;margin:20px 0 8px}
+.muted{color:var(--muted);margin:2px 0 0;font-size:14px}.small{font-size:14px;color:var(--muted);margin:12px 0 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+button{font:inherit;font-size:15px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 14px;border-radius:12px;cursor:pointer;min-height:44px}
+button:hover{border-color:var(--accent)}button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tabs{display:none}
+.cols{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:16px;align-items:start}
+.col{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px 22px 22px;box-shadow:var(--shadow)}
+#today{border-top:5px solid var(--accent)}
+.col-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px}.col-h span{color:var(--muted);font-size:14px}
+.buddy-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}.buddy{flex:none}
+.bubble{position:relative;margin:0;background:var(--soft);border-radius:16px;padding:12px 14px;font-size:16px;font-weight:600}
+.bubble::before{content:"";position:absolute;left:-7px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:0;border-right-color:var(--soft)}
+.bd-body{fill:var(--bd-body);stroke:var(--bd-edge);stroke-width:2}.bd-ink{fill:var(--bd-ink)}.bd-line{fill:none;stroke:var(--bd-ink);stroke-width:3;stroke-linecap:round}
+.bd-cheek{fill:var(--bd-cheek);opacity:.55}.bd-leaf{fill:var(--bd-leaf)}.bd-stem{fill:none;stroke:var(--bd-leaf);stroke-width:3;stroke-linecap:round}
+.bd-heart{fill:var(--bd-heart)}.bd-arm{fill:none;stroke:var(--bd-edge);stroke-width:3;stroke-linecap:round}.bd-shadow{fill:var(--line)}
+.notice{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--wait-bg);font-size:14px}
+.status{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;margin-bottom:12px}
+.status b{font-size:19px}.status p{margin:2px 0 0}.status small{color:var(--muted);font-size:14px}
+.st-ic{font-size:18px;font-weight:800;line-height:1.5}.s-ok{background:var(--ok-bg)}.s-ok .st-ic,.s-ok b{color:var(--ok)}.s-sick{background:var(--danger-bg)}.s-sick .st-ic,.s-sick b{color:var(--danger)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--soft);border-radius:14px;padding:12px 14px}.tile span{display:block;font-size:14px;color:var(--muted)}.tile b{display:block;font-size:23px;font-weight:800;letter-spacing:-.02em;line-height:1.3}.tile small{display:block;font-size:13px;color:var(--muted)}
+.risk{margin-top:14px;padding:14px 16px;border-radius:16px;border-left:6px solid var(--c);background:var(--cb)}
+.risk span{display:block;font-size:14px;color:var(--muted);font-weight:600}.risk b{display:block;font-size:28px;font-weight:800;color:var(--c);letter-spacing:-.02em;line-height:1.25}.risk small{display:block;font-size:14px;color:var(--muted)}
+.risk.big b{font-size:44px}.r-ok{--c:var(--ok);--cb:var(--ok-bg)}.r-warn{--c:var(--warn);--cb:var(--warn-bg)}.r-danger{--c:var(--danger);--cb:var(--danger-bg)}.r-wait{--c:var(--wait);--cb:var(--wait-bg)}
+.tip{font-size:18px;font-weight:600;margin:12px 0 0}
+.wait{padding:16px;border-radius:16px;background:var(--wait-bg)}.wait b{display:block;font-size:26px;font-weight:800;margin-bottom:6px}.wait p{margin:0 0 6px;font-size:15px}
+.mrow{display:flex;justify-content:space-between;font-size:15px;margin:10px 0 4px}.mbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}.mbar i{display:block;height:100%;background:var(--accent);border-radius:99px}.mbar.warn i{background:var(--warn)}
+.sum{font-size:17px;margin:0 0 12px}.sum b{font-size:20px}
+.cal{font-size:13px}.cal-h,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.cal-h span{text-align:center;color:var(--muted);font-size:12px}
+.cal-g i{position:relative;aspect-ratio:1;border-radius:10px;display:flex;align-items:center;justify-content:center;font-style:normal}
+.cal-g i em{font-style:normal;font-weight:700}.cal-g i u{position:absolute;bottom:1px;font-size:9px;text-decoration:none;color:var(--danger)}
+.c-ok{background:var(--ok-bg);color:var(--ok)}.c-sick{background:var(--danger-bg);color:var(--danger)}.c-none{background:transparent;border:1px dashed var(--line);color:var(--muted)}.c-pad{visibility:hidden}.c-today{outline:2px solid var(--accent);outline-offset:1px}
+.lgs{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:10px 0 0}.lgs i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+.symlist,.perf{list-style:none;padding:0;margin:0}.symlist li{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.symlist li:last-child{border:0}.symlist b{min-width:44px}.symlist small{color:var(--muted)}
+.perf li{padding:8px 0;font-size:15px}.perf li b{display:block;font-size:14px;color:var(--muted)}.perf small{color:var(--muted)}
+.sos{margin:16px 0 0;padding:12px 16px;border-radius:14px;background:var(--danger-bg);font-size:14px}.sos b{color:var(--danger);margin-right:6px}
+.more{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 20px}
+.more summary{cursor:pointer;font-weight:700;font-size:17px;padding:14px 0;list-style-position:inside}.more summary small{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
+.more[open]{padding-bottom:18px}
+.tw{overflow-x:auto;margin-top:6px}.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th,.tbl td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.tbl thead th{color:var(--muted);font-weight:600;font-size:12px}
+.chart{width:100%;height:auto}.chart text{fill:var(--muted);font-size:11px}.chart .l{text-anchor:middle}
+footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-height:1.7}
+@media (max-width:979px){
+ main{padding:14px 12px 40px}
+ .tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);padding:5px;border-radius:16px;margin-bottom:12px;position:sticky;top:8px;z-index:5;box-shadow:var(--shadow)}
+ .tabs button{flex:1;border:0;background:transparent;font-size:18px;font-weight:700;color:var(--muted);border-radius:12px;min-height:48px}
+ .tabs button[aria-selected=true]{background:var(--accent);color:#fff}
+ @media (prefers-color-scheme:dark){.tabs button[aria-selected=true]{color:#0f1115}}
+ .cols{display:block}.col{display:none;padding:18px 16px 20px}.col.on{display:block}
+ h2{font-size:24px}
+}
+@media (max-width:380px){.tiles{grid-template-columns:1fr}.buddy{width:72px;height:72px}}
 </style></head><body><main id="app"><p class="muted">불러오는 중…</p></main>
-<script>
-/* 건강 기록 대시보드 (2026-12-23~): 구글 시트 "시간별 기록" 탭만 읽어요.
-   이전 탭("건강 기록", "애플건강")은 시트에 남아 있지만 이 페이지에서는 쓰지 않아요.
-   열은 머리줄 이름으로 찾기 때문에 열이 늘어나도 그대로 읽고, 처음 보는 열은 "그 밖의 기록"에 보여 줘요.
+<script>/* 건강 기록 대시보드 (2026-12-25~): 과거 · 오늘 · 내일 세 칸.
+   구글 시트 "시간별 기록" 탭만 읽어요. 열은 머리줄 이름으로 찾고, 처음 보는 열은 "자세히 보기"에 보여 줘요.
    진단이 아니라 담당 선생님과 상의할 참고 자료예요. 가상 데이터는 쓰지 않아요. */
 (function (g) {
   "use strict";
   const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTRRurfxEqnQbs24ppc20TTosQuQUCJQrgnj9q2KYw4Cy_VkqihcFpFB273MhrPqGeXe1scCr0746-a/pub?gid=435627378&single=true&output=csv";
   const MIN_DAYS = 14, MIN_SICK = 3;          // 예측을 켜는 기준: 기록한 날 14일, 증상 있던 날 3일
+  const REPLAY_MAX = 60;                      // 과거 성적: 최근 60일까지만 다시 계산
   const app = typeof document !== "undefined" ? document.getElementById("app") : null;
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -90,16 +85,20 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
     if (!m) return null; return { day: `${m[1]}-${pad(m[2])}-${pad(m[3])}`, hour: m[4] != null ? +m[4] : null, min: m[5] != null ? +m[5] : 0 }; };
   const dayNum = k => Math.round(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)) / 864e5);
   const numToDay = n => { const d = new Date(n * 864e5); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; };
-  const todayKST = () => { const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); return p.slice(0, 10); };
+  const todayKST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).slice(0, 10);
   const nowKST = () => new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
+  const WD = "일월화수목금토", wday = k => WD[new Date(dayNum(k) * 864e5).getUTCDay()];
   const shortDay = k => `${+k.slice(5, 7)}/${+k.slice(8, 10)}`;
-  const longDay = k => { const w = "일월화수목금토"[new Date(dayNum(k) * 864e5).getUTCDay()]; return `${+k.slice(0, 4)}년 ${+k.slice(5, 7)}월 ${+k.slice(8, 10)}일 (${w})`; };
+  const midDay = k => `${+k.slice(5, 7)}월 ${+k.slice(8, 10)}일 (${wday(k)})`;
 
   const num = v => { const s = String(v == null ? "" : v).replace(/,/g, "").trim(); if (!s || !/^-?\d+(\.\d+)?$/.test(s)) return null; return +s; };
   const range = v => { const m = String(v || "").replace(/,/g, "").match(/(-?\d+(?:\.\d+)?)\s*[~\-–]\s*(-?\d+(?:\.\d+)?)/); if (m) return [+m[1], +m[2]]; const n = num(v); return n == null ? null : [n, n]; };
   const hm = v => { const m = String(v || "").trim().match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] + +m[2] / 60 : null; };
   const fmtHM = h => h == null ? "" : `${Math.floor(h)}:${pad(Math.round((h % 1) * 60))}`;
+  const fmtSleep = h => { if (h == null) return ""; const H = Math.floor(h), M = Math.round((h % 1) * 60); return M ? `${H}시간 ${M}분` : `${H}시간`; };
   const fmtN = n => n == null ? "" : (Math.round(n * 10) / 10).toLocaleString("ko-KR");
+  const NONE_RE = /^(없음|없어요|없다|없슴|무|x|-|–|0|아니요|아님|해당 ?없음)$/i;   // "없음"이라고 적은 칸은 증상으로 세지 않음
+  const medTaken = m => !m ? null : /안\s*먹|못\s*먹|^x$|^-$|거름|건너/i.test(m) ? false : true;
 
   // 알려진 열 (머리줄 이름). 없으면 그 칸은 비워 둠.
   const K = { when: "시각", hr: "심박수", ex: "운동 시간", act: "활동 에너지", hrv: "심박 변이", rr: "호흡수", spo2: "혈중 산소", sleep: "수면",
@@ -111,10 +110,10 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
     const idx = {}; for (const k in K) idx[k] = H.indexOf(K[k]);
     const known = new Set(Object.values(idx).filter(i => i >= 0));
     const extraCols = H.map((h, i) => ({ h, i })).filter(c => c.h && !known.has(c.i));
-    const days = new Map();
+    const days = new Map(), wi = idx.when >= 0 ? idx.when : 0;
     for (const r of rows.slice(1)) {
-      const w = parseWhen(idx.when >= 0 ? r[idx.when] : r[0]); if (!w) continue;
-      if (!r.some((v, i) => i !== (idx.when >= 0 ? idx.when : 0) && String(v || "").trim())) continue;   // 날짜만 있고 값이 없는 줄은 건너뜀
+      const w = parseWhen(r[wi]); if (!w) continue;
+      if (!r.some((v, i) => i !== wi && String(v || "").trim())) continue;   // 날짜만 있고 값이 없는 줄은 건너뜀
       if (!days.has(w.day)) days.set(w.day, { day: w.day, rows: [] });
       days.get(w.day).rows.push({ w, r });
     }
@@ -124,13 +123,14 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
       const R = d.rows.map(x => x.r), last = k => { for (let i = R.length - 1; i >= 0; i--) { const v = col(R[i], k); if (v) return v; } return ""; };
       const rng = k => { let lo = null, hi = null; for (const r of R) { const x = range(col(r, k)); if (x) { lo = lo == null ? x[0] : Math.min(lo, x[0]); hi = hi == null ? x[1] : Math.max(hi, x[1]); } } return lo == null ? null : [lo, hi]; };
       const sum = k => { let s = null; for (const r of R) { const x = num(col(r, k)); if (x != null) s = (s || 0) + x; } return s; };
-      const joined = k => [...new Set(R.map(r => col(r, k)).filter(Boolean))].join(", ");
+      const joined = (k, dropNone) => [...new Set(R.map(r => col(r, k)).filter(v => v && !(dropNone && NONE_RE.test(v))))].join(", ");
       const out = { day: d.day, n: R.length, hourly: d.rows.filter(x => x.w.hour != null),
         hr: rng("hr"), hrv: rng("hrv"), rr: rng("rr"), spo2: rng("spo2"), ex: sum("ex"), act: sum("act"),
-        sleep: hm(last("sleep")), sleepRaw: last("sleep"), sStart: joined("sStart"), sym: joined("sym"), dur: joined("dur"),
+        sleep: hm(last("sleep")), sleepRaw: last("sleep"), sStart: joined("sStart", true), sym: joined("sym", true), dur: joined("dur", true),
         inten: (() => { let m = null; for (const r of R) { const x = num(col(r, "inten")); if (x != null) m = m == null ? x : Math.max(m, x); } return m; })(),
-        med: last("med"), cond: num(last("cond")), extra: [] };
+        intenRaw: joined("inten", true), med: last("med"), cond: num(last("cond")), extra: [] };
       out.sick = !!(out.sStart || out.sym);
+      out.noSymSaid = !out.sick && R.some(r => NONE_RE.test(col(r, "sym")) || NONE_RE.test(col(r, "sStart")));
       for (const c of extraCols) {
         const vals = R.map(r => String(r[c.i] == null ? "" : r[c.i]).trim()).filter(Boolean); if (!vals.length) continue;
         let v;
@@ -141,7 +141,7 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
       }
       return out;
     });
-    return { H, idx, list };
+    return { H, idx, extraCols, list };
   }
 
   // ── 예측: 구간화 로지스틱 회귀(L2, C=0.3). 이 탭에 기록이 있는 날만 학습에 씀 (기록 없는 날은 "모름").
@@ -171,99 +171,204 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
     x.push(s7 === 0 ? 1 : 0, s7 === 1 ? 1 : 0, s7 >= 2 ? 1 : 0, s30 === 0 ? 1 : 0, s30 === 1 ? 1 : 0, s30 === 2 ? 1 : 0, s30 >= 3 ? 1 : 0);
     return { x, sn: lastS == null ? null : sn, s7, s30 };
   }
-  function predict(list, today) {
-    const sickDays = list.filter(d => d.sick), nDays = list.length;
-    if (nDays < MIN_DAYS || sickDays.length < MIN_SICK) return { ready: false, nDays, nSick: sickDays.length };
+  // train(기록한 날 배열)만으로 배워서 day t의 가능성을 냄. t-1 기록이 train에 없으면 t-1 가능성을 섞음.
+  function model(train) {
+    const sickDays = train.filter(d => d.sick);
+    if (train.length < MIN_DAYS || sickDays.length < MIN_SICK) return null;
     const sickNums = sickDays.map(d => dayNum(d.day)).sort((a, b) => a - b);
-    const X = [], Y = [];
-    for (const d of list) { X.push(feat(sickNums, dayNum(d.day)).x); Y.push(d.sick ? 1 : 0); }
-    const f = fitLR(X, Y), t = dayNum(today), todayRec = list.find(d => d.day === today);
+    const f = fitLR(train.map(d => feat(sickNums, dayNum(d.day)).x), train.map(d => d.sick ? 1 : 0));
+    return { f, sickNums, n: train.length, nSick: sickDays.length };
+  }
+  function predict(list, today) {
+    const nSick = list.filter(d => d.sick).length, M = model(list);
+    if (!M) return { ready: false, nDays: list.length, nSick };
+    const { f, sickNums } = M, t = dayNum(today), todayRec = list.find(d => d.day === today);
     const ft = feat(sickNums, t), pToday = f(ft.x);
-    // 내일: 오늘 기록이 있으면 그대로, 없으면 오늘 확률로 두 경우를 섞음
+    // 내일: 오늘 기록이 있으면 오늘 결과를 넣어 다시 계산, 없으면 오늘 가능성으로 두 경우를 섞음
     const withToday = sickNums.includes(t) ? sickNums : sickNums.concat(t).sort((a, b) => a - b), without = sickNums.filter(d => d !== t);
     const p1 = f(feat(withToday, t + 1).x), p0 = f(feat(without, t + 1).x);
     const pTom = todayRec ? (todayRec.sick ? p1 : p0) : pToday * p1 + (1 - pToday) * p0;
-    return { ready: true, nDays, nSick: sickDays.length, pToday, pTom, todayKnown: !!todayRec, ft, base: sickDays.length / nDays };
+    return { ready: true, nDays: list.length, nSick, pToday, pTom, todayKnown: !!todayRec, ft, base: nSick / list.length };
+  }
+  // ── 과거: 이 페이지의 모델을 지난 날짜에 다시 돌려 봄 (그날보다 앞선 기록만으로 배움)
+  //   당일 예측 = 전날까지 기록으로 그날을 본 값, 하루 전 예측 = 전전날까지 기록으로 (전날 결과는 섞어서) 본 값
+  function replay(list) {
+    const rows = [];
+    const start = Math.max(0, list.length - REPLAY_MAX);
+    for (let j = start; j < list.length; j++) {
+      const d = list[j], t = dayNum(d.day);
+      const M1 = model(list.filter(x => dayNum(x.day) < t));
+      const M2 = model(list.filter(x => dayNum(x.day) < t - 1));
+      if (!M1 && !M2) continue;
+      const r = { day: d.day, y: d.sick ? 1 : 0, pDay: null, pPrev: null };
+      if (M1) r.pDay = M1.f(feat(M1.sickNums, t).x);
+      if (M2) { const sn = M2.sickNums, pm = M2.f(feat(sn, t - 1).x), p1 = M2.f(feat(sn.concat(t - 1), t).x), p0 = M2.f(feat(sn, t).x); r.pPrev = pm * p1 + (1 - pm) * p0; }
+      rows.push(r);
+    }
+    const score = key => { const R = rows.filter(r => r[key] != null); if (!R.length) return null;
+      const brier = R.reduce((a, r) => a + (r[key] - r.y) ** 2, 0) / R.length;
+      const pos = R.filter(r => r.y), neg = R.filter(r => !r.y);
+      let auc = null; if (pos.length && neg.length) { let s = 0; for (const p of pos) for (const q of neg) s += p[key] > q[key] ? 1 : p[key] === q[key] ? .5 : 0; auc = s / (pos.length * neg.length); }
+      const flagged = R.filter(r => r[key] >= LV_MID);
+      return { n: R.length, nPos: pos.length, caught: pos.filter(r => r[key] >= LV_MID).length, flagged: flagged.length, flaggedHit: flagged.filter(r => r.y).length,
+        brier, auc, meanP: R.reduce((a, r) => a + r[key], 0) / R.length, rate: pos.length / R.length }; };
+    return { rows, day: score("pDay"), prev: score("pPrev") };
   }
 
-  // ── 그리기
-  const kv = (label, val, unit) => `<div><span>${esc(label)}</span><b>${val === "" || val == null ? "–" : esc(val)}${unit && val !== "" && val != null ? ` <small>${esc(unit)}</small>` : ""}</b></div>`;
+  // ── 쉬운 말
+  const LV_MID = 0.12, LV_HIGH = 0.3;
+  const level = p => p >= LV_HIGH ? ["danger", "높음", "조금 더 살펴봐 주세요"] : p >= LV_MID ? ["warn", "보통", "평소처럼 지내면서 지켜봐요"] : ["ok", "낮음", "편하게 지내도 괜찮아 보여요"];
+  const COND = ["", "아주 나쁨", "나쁨", "보통", "좋음", "아주 좋음"];
+  const pct = p => Math.round(p * 100);
+  const bar = (v, max, cls) => `<div class="mbar ${cls || ""}" role="presentation"><i style="width:${Math.min(100, Math.round(v / max * 100))}%"></i></div>`;
   const rng2 = r => r ? (r[0] === r[1] ? fmtN(r[0]) : `${fmtN(r[0])}~${fmtN(r[1])}`) : "";
-  const level = p => p >= 0.3 ? ["danger", "높음"] : p >= 0.12 ? ["warn", "보통"] : ["ok", "낮음"];
-  const bar = (v, max, cls) => `<div class="mbar ${cls || ""}"><i style="width:${Math.min(100, Math.round(v / max * 100))}%"></i></div>`;
 
-  function predCard(P) {
-    if (!P.ready) return `<section class="card s5 pred"><h2>오늘·내일 증상 가능성</h2>
-<div class="wait"><b>기록 모으는 중 (${P.nDays}일 / ${MIN_DAYS}일)</b>
+  // ── 캐릭터 "기록이" (이 페이지에서 직접 그린 캐릭터). 표정은 실제 기록으로만 바뀜.
+  //   입: 컨디션(1~5), 눈: 수면 6시간 미만이면 졸린 눈, 새싹: 약 먹었으면 곧게·안 먹었거나 모르면 숙임,
+  //   증상 있던 날: 작은 하트를 안고 편안한 얼굴, 기록 없으면 기다리는 얼굴.
+  function mood(d, P) {
+    if (!d) return { face: "wait", mouth: 0, sleepy: false, leaf: "down", heart: false, say: "오늘 기록을 기다리고 있어요" };
+    const c = d.cond, mouth = c == null ? 0.3 : c >= 4 ? 1 : c === 3 ? 0.4 : c === 2 ? 0 : -0.3;
+    const sleepy = d.sleep != null && d.sleep < 6, mt = medTaken(d.med);
+    const say = [];
+    if (d.sick) say.push("오늘은 몸을 아끼며 쉬어 가요");
+    else if (c != null) say.push(c >= 4 ? "컨디션이 좋아요" : c === 3 ? "컨디션은 보통이에요" : "컨디션이 조금 처져요");
+    if (mt === true) say.push("약도 챙겼어요"); else if (mt === false) say.push("약 기록을 확인해 주세요");
+    if (d.sleep != null) say.push(sleepy ? `잠이 ${fmtSleep(d.sleep)}로 짧았어요` : `${fmtSleep(d.sleep)} 잤어요`);
+    if (P && P.ready && !d.sick && P.pTom >= LV_HIGH) say.push("내일은 조금 더 살펴봐 주세요");
+    return { face: "ok", mouth, sleepy, leaf: mt ? "up" : "down", heart: d.sick, say: say.slice(0, 3).join(" · ") || "오늘 기록이 들어왔어요" };
+  }
+  function buddy(m, size) {
+    const mY = 74, curve = 8 * m.mouth;
+    const eyes = m.face === "wait" ? `<circle cx="46" cy="58" r="4" class="bd-ink"/><circle cx="74" cy="58" r="4" class="bd-ink"/>`
+      : m.sleepy ? `<path d="M40 59 q6 4 12 0 M68 59 q6 4 12 0" class="bd-line"/>`
+      : `<circle cx="46" cy="58" r="5" class="bd-ink"/><circle cx="74" cy="58" r="5" class="bd-ink"/><circle cx="47.5" cy="56.5" r="1.6" fill="#fff"/><circle cx="75.5" cy="56.5" r="1.6" fill="#fff"/>`;
+    const mouth = `<path d="M50 ${mY} Q60 ${mY + curve} 70 ${mY}" class="bd-line"/>`;
+    const leaf = m.leaf === "up" ? `<path d="M60 26 C60 18 60 14 60 10" class="bd-stem"/><path d="M60 14 C50 4 40 8 42 16 C50 18 56 18 60 14Z" class="bd-leaf"/><path d="M60 12 C70 2 80 6 78 14 C70 16 64 16 60 12Z" class="bd-leaf"/>`
+      : `<path d="M60 26 C60 20 62 16 66 14" class="bd-stem"/><path d="M66 14 C74 10 82 14 80 22 C72 24 68 20 66 14Z" class="bd-leaf"/>`;
+    const heart = m.heart ? `<path d="M60 96 C52 88 44 92 47 99 C50 105 60 110 60 110 C60 110 70 105 73 99 C76 92 68 88 60 96Z" class="bd-heart"/><path d="M34 92 q8 10 18 6 M86 92 q-8 10 -18 6" class="bd-arm"/>` : "";
+    return `<svg class="buddy" width="${size}" height="${size}" viewBox="0 0 120 120" aria-hidden="true">
+<ellipse cx="60" cy="112" rx="30" ry="4" class="bd-shadow"/>${leaf}
+<path d="M60 26 C88 26 100 46 100 70 C100 96 84 108 60 108 C36 108 20 96 20 70 C20 46 32 26 60 26Z" class="bd-body"/>
+<ellipse cx="38" cy="70" rx="6" ry="4" class="bd-cheek"/><ellipse cx="82" cy="70" rx="6" ry="4" class="bd-cheek"/>${eyes}${mouth}${heart}</svg>`;
+  }
+
+  // ── 세 칸
+  function tile(label, val, sub) { return `<div class="tile"><span>${esc(label)}</span><b>${val ? esc(val) : "–"}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div>`; }
+
+  function todaySec(list, today, P) {
+    const rec = list.find(d => d.day === today), latest = list[list.length - 1], d = rec || latest;
+    const m = mood(rec || null, P);
+    let body = "";
+    if (!d) body = `<p class="big-msg">아직 기록이 없어요.</p>`;
+    else {
+      const notice = rec ? "" : `<p class="notice">오늘 기록은 아직 없어요. 아래는 가장 최근인 <b>${esc(midDay(d.day))}</b> 기록이에요.</p>`;
+      const symTxt = [d.sStart, d.sym].filter(Boolean).join(" · ");
+      const symSub = [d.dur ? "지속 " + d.dur : "", d.inten != null && d.inten <= 5 ? "강도 " + d.inten + " / 5" : d.intenRaw ? "강도 " + d.intenRaw : ""].filter(Boolean).join(" · ");
+      const status = d.sick ? `<div class="status s-sick"><span class="st-ic" aria-hidden="true">●</span><div><b>증상이 있었어요</b><p>${esc(symTxt)}</p>${symSub ? `<small>${esc(symSub)}</small>` : ""}</div></div>`
+        : `<div class="status s-ok"><span class="st-ic" aria-hidden="true">✓</span><div><b>${d.noSymSaid ? "증상 없었어요" : "증상 기록 없음"}</b></div></div>`;
+      const mt = medTaken(d.med);
+      body = `${notice}${status}<div class="tiles">
+${tile("컨디션", d.cond != null ? `${d.cond}점` : "", d.cond != null ? COND[Math.max(1, Math.min(5, Math.round(d.cond)))] + " · 5점 만점" : "")}
+${tile("약", mt === true ? "먹었어요" : mt === false ? "안 먹었어요" : "", d.med && mt ? d.med.replace(/^먹음\s*/, "").replace(/[()]/g, "") : "")}
+${tile("잠", fmtSleep(d.sleep) || d.sleepRaw, "")}
+${tile("심박수", rng2(d.hr), d.hr ? "하루 가장 낮음~높음 (bpm)" : "")}</div>`;
+    }
+    const risk = P.ready ? (() => { const [c, w, tip] = level(P.pToday); return `<div class="risk r-${c}"><span>오늘 증상 가능성</span><b>${w}</b><small>${pct(P.pToday)}% · ${tip}</small></div>`; })()
+      : `<div class="risk r-wait"><span>오늘 증상 가능성</span><b>기록 모으는 중</b><small>${P.nDays}일 / ${MIN_DAYS}일 · 증상 있던 날 ${P.nSick}일 / ${MIN_SICK}일</small></div>`;
+    return `<section class="col" id="today" aria-labelledby="h-today"><header class="col-h"><h2 id="h-today">오늘</h2><span>${esc(midDay(today))}</span></header>
+<div class="buddy-row">${buddy(m, 88)}<p class="bubble">${esc(m.say)}</p></div>${body}${risk}</section>`;
+  }
+
+  function tomorrowSec(list, today, P) {
+    const tom = numToDay(dayNum(today) + 1);
+    let body;
+    if (!P.ready) body = `<div class="wait"><b>기록 모으는 중</b><p>기록한 날이 ${MIN_DAYS}일, 증상 있던 날이 ${MIN_SICK}일 쌓이면 내일 가능성을 보여 드려요.</p>
 <div class="mrow"><span>기록한 날</span><b>${P.nDays} / ${MIN_DAYS}일</b></div>${bar(P.nDays, MIN_DAYS)}
-<div class="mrow"><span>증상 있던 날</span><b>${P.nSick} / ${MIN_SICK}일</b></div>${bar(P.nSick, MIN_SICK, "warn")}</div>
-<p class="note">시간별 기록이 ${MIN_DAYS}일, 증상 있던 날이 ${MIN_SICK}일 쌓이면 예측을 보여 줘요. 그 전에는 숫자가 너무 적어 예측을 내지 않아요.</p></section>`;
-    const [ct, lt] = level(P.pToday), [cm, lm] = level(P.pTom), pct = p => Math.round(p * 100);
-    return `<section class="card s5 pred"><h2>오늘·내일 증상 가능성</h2>
-<div class="bigs"><div class="big ${ct}"><span>오늘 <small>${lt}</small></span><b>${pct(P.pToday)}%</b>${bar(P.pToday, 1)}</div>
-<div class="big ${cm}"><span>내일 <small>${lm}</small></span><b>${pct(P.pTom)}%</b>${bar(P.pTom, 1)}</div></div>
-<ul class="why"><li class="${P.ft.sn != null && P.ft.sn <= 3 ? "" : "down"}">마지막 증상 후 ${P.ft.sn == null ? "기록 없음" : P.ft.sn + "일"}</li><li class="${P.ft.s7 ? "" : "down"}">최근 7일 증상 ${P.ft.s7}일 · 30일 ${P.ft.s30}일</li></ul>
-<p class="note">시간별 기록 ${P.nDays}일(증상 ${P.nSick}일, 평균 ${pct(P.base)}%)로 브라우저에서 다시 배운 구간화 로지스틱 회귀예요. ${P.todayKnown ? "" : "오늘 기록이 아직 없어 내일 값은 오늘 확률을 섞어 계산했어요. "}진단이 아니에요.</p></section>`;
+<div class="mrow"><span>증상 있던 날</span><b>${P.nSick} / ${MIN_SICK}일</b></div>${bar(P.nSick, MIN_SICK, "warn")}</div>`;
+    else { const [c, w, tip] = level(P.pTom);
+      body = `<div class="risk big r-${c}"><span>내일 증상 가능성</span><b>${w}</b><small>${pct(P.pTom)}%</small></div><p class="tip">${tip}</p>
+<p class="small">${P.todayKnown ? "오늘 기록까지 반영했어요." : "오늘 기록이 아직 없어서 오늘 가능성을 섞어 계산했어요. 오늘 기록이 들어오면 다시 계산해요."}</p>`; }
+    return `<section class="col" id="tomorrow" aria-labelledby="h-tom"><header class="col-h"><h2 id="h-tom">내일</h2><span>${esc(midDay(tom))}</span></header>${body}
+<p class="small">진단이 아니에요. 평소보다 잦아지거나 강해지면 병원에 먼저 연락해 보세요.</p></section>`;
   }
 
-  function latestCard(d) {
-    if (!d) return `<section class="card s7"><h2>가장 최근 기록</h2><p class="muted">아직 기록이 없어요.</p></section>`;
-    const main = [kv("심박수", rng2(d.hr), "bpm"), kv("심박 변이", rng2(d.hrv), "ms"), kv("호흡수", rng2(d.rr), "회/분"), kv("혈중 산소", rng2(d.spo2), "%"),
-      kv("수면", d.sleep != null ? fmtHM(d.sleep) : d.sleepRaw, ""), kv("운동 시간", fmtN(d.ex), "분"), kv("활동 에너지", fmtN(d.act), "kcal"),
-      kv("컨디션", d.cond != null ? d.cond : "", "/ 5"), kv("약 복용", d.med, "")].join("");
-    const sym = d.sick ? `<div class="sym"><span class="chip">증상 있음</span> ${esc([d.sStart, d.sym].filter(Boolean).join(" · "))}
-<small>${[d.dur ? "지속 " + esc(d.dur) : "", d.inten != null ? "강도 " + d.inten + " / 5" : ""].filter(Boolean).join(" · ")}</small></div>`
-      : `<div class="sym"><span class="chip ok">증상 기록 없음</span></div>`;
-    const ex = d.extra.length ? `<div class="sub">그 밖의 기록</div><div class="dl">${d.extra.map(e => kv(e.h, e.v, "")).join("")}</div>` : "";
-    return `<section class="card s7"><h2>가장 최근 기록 · ${esc(longDay(d.day))}</h2><div class="dl">${main}</div>${sym}${ex}
-<p class="note">${d.hourly.length > 1 ? `이날 ${d.hourly.length}개 시간 기록을 합쳤어요. 범위는 가장 낮은 값~가장 높은 값, 운동·에너지는 합계예요.` : "하루 한 줄로 적힌 기록이에요."}</p></section>`;
+  function calendar(list, today) {
+    const recs = new Map(list.map(d => [d.day, d])), t = dayNum(today);
+    const first = list.length ? Math.max(dayNum(list[0].day), t - 34) : t;
+    const startDow = new Date(first * 864e5).getUTCDay();
+    let cells = ""; for (let i = 0; i < startDow; i++) cells += `<i class="c-pad"></i>`;
+    for (let n = first; n <= t; n++) { const k = numToDay(n), d = recs.get(k);
+      const cls = d ? (d.sick ? "c-sick" : "c-ok") : "c-none", lab = d ? (d.sick ? "증상 있음" : "기록") : "기록 없음";
+      cells += `<i class="${cls}${n === t ? " c-today" : ""}" title="${esc(midDay(k))} · ${lab}" aria-label="${esc(midDay(k))} ${lab}"><em>${+k.slice(8, 10)}</em>${d && d.sick ? "<u>●</u>" : ""}</i>`; }
+    return `<div class="cal"><div class="cal-h">${[..."일월화수목금토"].map(x => `<span>${x}</span>`).join("")}</div><div class="cal-g">${cells}</div></div>
+<div class="lgs"><span><i class="c-sick"></i>증상 있던 날</span><span><i class="c-ok"></i>기록한 날</span><span><i class="c-none"></i>기록 없음</span></div>`;
   }
 
+  function pastSec(list, today, RP) {
+    const sick = list.filter(d => d.sick);
+    const sickList = sick.slice(-5).reverse().map(d => `<li><b>${esc(shortDay(d.day))}</b><span>${esc([d.sStart, d.sym].filter(Boolean).join(" · "))}${d.dur ? ` <small>· ${esc(d.dur)}</small>` : ""}</span></li>`).join("");
+    const sc = RP.day, sp = RP.prev;
+    const line = (name, s) => s ? `<li><b>${name}</b>${s.nPos ? `증상 있던 ${s.nPos}일 중 <strong>${s.caught}일</strong>을 미리 "보통 이상"으로 봤어요.` : `이 기간엔 증상 있던 날이 없었어요.`} ${s.flagged ? `"보통 이상"이라고 한 ${s.flagged}일 중 실제 증상은 ${s.flaggedHit}일이었어요.` : ""} <small>(${s.n}일 기준)</small></li>` : "";
+    const perf = (sc || sp) ? `<ul class="perf">${line("오늘 예측", sc)}${line("내일 예측", sp)}</ul>` : `<p class="small">예측 성적은 학습이 시작되면 보여요. 그때부터 지난 오늘·내일 예측이 실제 기록과 얼마나 맞았는지 여기에 적어요.</p>`;
+    return `<section class="col" id="past" aria-labelledby="h-past"><header class="col-h"><h2 id="h-past">과거</h2><span>${list.length ? `${esc(shortDay(list[0].day))}부터 ${list.length}일 기록` : "기록 없음"}</span></header>
+<p class="sum">기록한 날 <b>${list.length}일</b> · 증상 있던 날 <b>${sick.length}일</b></p>${calendar(list, today)}
+${sick.length ? `<h3>최근 증상</h3><ul class="symlist">${sickList}</ul>` : `<p class="small">아직 증상 있던 날이 없어요.</p>`}
+<h3>예측은 얼마나 맞았나</h3>${perf}</section>`;
+  }
+
+  // ── 자세히 보기 (담당 선생님용 숫자)
   function lineChart(list) {
-    const pts = list.slice(-30); if (pts.length < 2) return `<p class="muted">이틀 이상 쌓이면 선 그래프가 그려져요.</p>`;
-    const W = 640, Hh = 180, L = 34, Rr = 34, T = 12, B = 26, n = pts.length, xs = i => L + (W - L - Rr) * (n === 1 ? .5 : i / (n - 1));
+    const pts = list.slice(-30); if (pts.length < 2) return `<p class="small">이틀 이상 쌓이면 그래프가 그려져요.</p>`;
+    const W = 640, Hh = 180, L = 34, Rr = 34, T = 12, B = 26, n = pts.length, xs = i => L + (W - L - Rr) * (i / (n - 1));
     const ys = (v, max) => T + (Hh - T - B) * (1 - v / max);
     const sl = pts.map((d, i) => d.sleep != null ? [xs(i), ys(Math.min(d.sleep, 12), 12)] : null), cd = pts.map((d, i) => d.cond != null ? [xs(i), ys(d.cond, 5)] : null);
     const path = a => { let s = "", pen = false; a.forEach(p => { if (!p) { pen = false; return; } s += (pen ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); pen = true; }); return s; };
     const dots = (a, c) => a.map(p => p ? `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="${c}"/>` : "").join("");
-    const sick = pts.map((d, i) => d.sick ? `<rect x="${(xs(i) - 4).toFixed(1)}" y="${T}" width="8" height="${Hh - T - B}" rx="4" fill="var(--danger)" opacity=".15"/>` : "").join("");
+    const sick = pts.map((d, i) => d.sick ? `<rect x="${(xs(i) - 4).toFixed(1)}" y="${T}" width="8" height="${Hh - T - B}" rx="4" fill="var(--danger)" opacity=".18"/>` : "").join("");
     const labs = pts.map((d, i) => (n <= 10 || i % Math.ceil(n / 10) === 0 || i === n - 1) ? `<text class="l" x="${xs(i).toFixed(1)}" y="${Hh - 8}">${shortDay(d.day)}</text>` : "").join("");
-    return `<div class="lgs"><span><i style="background:var(--accent)"></i>수면(시간, 왼쪽 0~12)</span><span><i style="background:var(--warn)"></i>컨디션(오른쪽 1~5)</span><span><i style="background:var(--danger);opacity:.3"></i>증상 있던 날</span></div>
-<svg class="chart" viewBox="0 0 ${W} ${Hh}">${sick}<line x1="${L}" x2="${W - Rr}" y1="${Hh - B}" y2="${Hh - B}" stroke="var(--line)"/>
+    return `<div class="lgs"><span><i style="background:var(--accent)"></i>잠 (시간, 왼쪽 0~12)</span><span><i style="background:var(--warn)"></i>컨디션 (오른쪽 0~5)</span><span><i style="background:var(--danger);opacity:.35"></i>증상 있던 날</span></div>
+<svg class="chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="날짜별 잠과 컨디션">${sick}<line x1="${L}" x2="${W - Rr}" y1="${Hh - B}" y2="${Hh - B}" stroke="var(--line)"/>
 <text x="4" y="${T + 4}">12</text><text x="4" y="${Hh - B}">0</text><text x="${W - Rr + 6}" y="${T + 4}">5</text><text x="${W - Rr + 6}" y="${Hh - B}">0</text>
 <path d="${path(sl)}" fill="none" stroke="var(--accent)" stroke-width="2.5"/><path d="${path(cd)}" fill="none" stroke="var(--warn)" stroke-width="2.5"/>${dots(sl, "var(--accent)")}${dots(cd, "var(--warn)")}${labs}</svg>`;
   }
-
-  function hourlyChart(d) {
-    const h = (d && d.hourly) || []; if (h.length < 2) return "";
-    return `<section class="card s12"><h2>${esc(shortDay(d.day))} 시간별 기록</h2><table class="tbl"><thead><tr><th>시각</th><th>심박수</th><th>심박 변이</th><th>혈중 산소</th><th>증상</th></tr></thead><tbody>${
-      h.map(x => { const r = x.r, c = n => n >= 0 ? esc(r[n] || "") : ""; return `<tr><td>${pad(x.w.hour)}:${pad(x.w.min)}</td><td>${c(state.idx.hr)}</td><td>${c(state.idx.hrv)}</td><td>${c(state.idx.spo2)}</td><td>${c(state.idx.sym)}</td></tr>`; }).join("")}</tbody></table></section>`;
+  function detailSec(B, P, RP) {
+    const list = B.list, recent = list.slice(-14).reverse();
+    const extraH = B.extraCols.map(c => c.h);
+    const head = ["날짜", "증상", "지속", "강도", "잠", "컨디션", "약", "심박수", "심박 변이", "호흡수", "혈중 산소", "운동(분)", "활동 에너지"].concat(extraH);
+    const rows = recent.map(d => { const ex = new Map(d.extra.map(e => [e.h, e.v]));
+      return `<tr><td>${esc(shortDay(d.day))}</td><td>${d.sick ? esc([d.sStart, d.sym].filter(Boolean).join(" · ")) : "–"}</td><td>${esc(d.dur) || "–"}</td><td>${esc(d.intenRaw) || "–"}</td><td>${d.sleep != null ? fmtHM(d.sleep) : esc(d.sleepRaw) || "–"}</td><td>${d.cond != null ? d.cond : "–"}</td><td>${esc(d.med) || "–"}</td><td>${rng2(d.hr) || "–"}</td><td>${rng2(d.hrv) || "–"}</td><td>${rng2(d.rr) || "–"}</td><td>${rng2(d.spo2) || "–"}</td><td>${d.ex != null ? fmtN(d.ex) : "–"}</td><td>${d.act != null ? fmtN(d.act) : "–"}</td>${extraH.map(h => `<td>${esc(ex.get(h)) || "–"}</td>`).join("")}</tr>`; }).join("");
+    const latest = list[list.length - 1], h = (latest && latest.hourly) || [];
+    const hourly = h.length > 1 ? `<h3>${esc(shortDay(latest.day))} 시간별 기록</h3><div class="tw"><table class="tbl"><thead><tr><th>시각</th><th>심박수</th><th>심박 변이</th><th>혈중 산소</th><th>증상</th></tr></thead><tbody>${
+      h.map(x => { const r = x.r, c = n => n >= 0 ? esc(r[n] || "") : ""; return `<tr><td>${pad(x.w.hour)}:${pad(x.w.min)}</td><td>${c(B.idx.hr)}</td><td>${c(B.idx.hrv)}</td><td>${c(B.idx.spo2)}</td><td>${c(B.idx.sym)}</td></tr>`; }).join("")}</tbody></table></div>` : "";
+    const m3 = v => v == null ? "–" : v.toFixed(3);
+    const scoreRow = (name, s) => s ? `<tr><td>${name}</td><td>${s.n}</td><td>${s.nPos}</td><td>${m3(s.brier)}</td><td>${m3(s.auc)}</td><td>${pct(s.meanP)}% / ${pct(s.rate)}%</td></tr>` : `<tr><td>${name}</td><td colspan="5">아직 없음</td></tr>`;
+    const replayRows = RP.rows.slice(-14).reverse().map(r => `<tr><td>${esc(shortDay(r.day))}</td><td>${r.y ? "있음" : "없음"}</td><td>${r.pDay != null ? pct(r.pDay) + "%" : "–"}</td><td>${r.pPrev != null ? pct(r.pPrev) + "%" : "–"}</td></tr>`).join("");
+    const model = `<h3>예측 방법</h3><p class="small">구간화 로지스틱 회귀(L2, C=0.3)를 이 탭에 기록이 있는 날만으로 브라우저에서 매번 다시 배워요. 특징: 마지막 증상 후 일수(1, 2, 3, 4~7, 8~14, 15~30, 31~60, 61일 이상), 최근 7일 증상 날(0, 1, 2+), 최근 30일 증상 날(0, 1, 2, 3+). 기록한 날 ${MIN_DAYS}일·증상 있던 날 ${MIN_SICK}일 전에는 예측하지 않아요. 표시 기준: ${pct(LV_MID)}% 미만 낮음, ${pct(LV_HIGH)}% 미만 보통, 그 이상 높음.
+${P.ready ? `지금 학습: ${P.nDays}일 (증상 ${P.nSick}일, 평균 ${pct(P.base)}%). 마지막 증상 후 ${P.ft.sn == null ? "기록 없음" : P.ft.sn + "일"}, 최근 7일 증상 ${P.ft.s7}일, 30일 ${P.ft.s30}일.` : `지금 ${P.nDays}일 / 증상 ${P.nSick}일이라 아직 학습 전이에요.`}</p>
+<h3>지난 예측 성적 (그날보다 앞선 기록만으로 다시 계산)</h3><p class="small">당일 예측 = 전날까지 기록으로 그날을 본 값. 하루 전 예측 = 전전날까지 기록으로 본 값(전날 결과는 가능성으로 섞음). 최근 ${REPLAY_MAX}일까지.</p>
+<div class="tw"><table class="tbl"><thead><tr><th></th><th>날 수</th><th>증상 날</th><th>Brier</th><th>ROC-AUC</th><th>평균 예측 / 실제</th></tr></thead><tbody>${scoreRow("당일 (오늘 예측)", RP.day)}${scoreRow("하루 전 (내일 예측)", RP.prev)}</tbody></table></div>
+${replayRows ? `<div class="tw"><table class="tbl"><thead><tr><th>날짜</th><th>실제 증상</th><th>당일 예측</th><th>하루 전 예측</th></tr></thead><tbody>${replayRows}</tbody></table></div>` : ""}`;
+    return `<details class="more" id="more"${state.moreOpen ? " open" : ""}><summary>자세히 보기 <small>워치 숫자 · 날짜별 표 · 예측 방법 (담당 선생님용)</small></summary>
+<h3>잠과 컨디션</h3>${lineChart(list)}
+<h3>날짜별 기록 (최근 ${recent.length}일)</h3><div class="tw"><table class="tbl"><thead><tr>${head.map(x => `<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+${hourly}${model}</details>`;
   }
 
-  function trendCard(list) {
-    const rows = list.slice(-14).reverse().map(d => `<tr><td>${esc(shortDay(d.day))}</td><td>${d.sleep != null ? fmtHM(d.sleep) : esc(d.sleepRaw) || "–"}</td><td>${d.cond != null ? d.cond : "–"}</td><td>${rng2(d.hr) || "–"}</td><td>${rng2(d.hrv) || "–"}</td><td>${d.sick ? '<span class="chip">있음</span>' : "–"}</td></tr>`).join("");
-    return `<section class="card s12"><h2>날짜별 흐름</h2>${lineChart(list)}
-<div class="sub">최근 ${Math.min(14, list.length)}일</div><div class="tw"><table class="tbl"><thead><tr><th>날짜</th><th>수면</th><th>컨디션</th><th>심박수</th><th>심박 변이</th><th>증상</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
-  }
-
-  const state = { idx: {} };
+  const state = { tab: "today", moreOpen: false };
+  function setTab(t) { state.tab = t; if (!app) return; app.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t ? "true" : "false")); app.querySelectorAll(".col").forEach(s => s.classList.toggle("on", s.id === t)); }
   function render(rows) {
-    const B = build(rows); state.idx = B.idx;
-    const list = B.list, today = todayKST(), P = predict(list, today), latest = list[list.length - 1];
-    const span = list.length ? `${shortDay(list[0].day)} ~ ${shortDay(latest.day)} · ${list.length}일 기록` : "기록 없음";
-    const avgSleep = (() => { const a = list.filter(d => d.sleep != null).slice(-7); return a.length ? a.reduce((s, d) => s + d.sleep, 0) / a.length : null; })();
-    const avgCond = (() => { const a = list.filter(d => d.cond != null).slice(-7); return a.length ? a.reduce((s, d) => s + d.cond, 0) / a.length : null; })();
-    const medDays = list.slice(-7).filter(d => d.med && !/안\s*먹|안먹|못\s*먹|X/i.test(d.med)).length;
-    app.innerHTML = `<div class="top"><div><h1>건강 기록 대시보드</h1><p class="muted">시간별 기록 · ${esc(span)}</p></div>
-<div class="topr"><span class="live"><i></i>${esc(nowKST())} 불러옴</span><button id="rf">새로고침</button></div></div>
-<section class="sos"><b>바로 119</b><span>발작 5분 이상 · 깨어나지 않고 연달아 · 숨쉬기 힘듦 · 머리를 다침 · 한쪽 마비나 말이 어눌함 · 물속 · 처음 겪는 증상</span></section>
-<div class="kpis"><div class="kpi"><span>기록한 날</span><b>${list.length}일</b><em>2026-12-22부터</em></div>
-<div class="kpi"><span>증상 있던 날</span><b>${list.filter(d => d.sick).length}일</b><em>${list.length ? "전체 " + list.length + "일 중" : ""}</em></div>
-<div class="kpi"><span>평균 수면 (최근 7일)</span><b>${avgSleep != null ? fmtHM(avgSleep) : "–"}</b><em>${list.filter(d => d.sleep != null).slice(-7).length}일 평균</em></div>
-<div class="kpi"><span>평균 컨디션 (최근 7일)</span><b>${avgCond != null ? fmtN(avgCond) : "–"}</b><em>5점 만점 · 약 먹은 날 ${medDays}일</em></div></div>
-<div class="dash">${latestCard(latest)}${predCard(P)}${hourlyChart(latest)}${trendCard(list)}</div>
-<footer>진단이 아니라 담당 선생님과 상의할 참고 자료예요. 평소보다 잦아지거나 강해지면 병원에 먼저 연락해 보세요.<br>구글 시트 "시간별 기록" 탭(2026-12-22부터)만 읽어요. 이전 기록은 시트에 남아 있지만 이 페이지에서는 쓰지 않아요. 페이지를 열 때와 5분마다 다시 읽어요.<br>기록한 사람의 동의로 공개한 실제 기록이에요. © FUNBOX STUDIO</footer>`;
+    const B = build(rows), list = B.list, today = todayKST(), P = predict(list, today), RP = replay(list);
+    app.innerHTML = `<header class="top"><div><h1>건강 기록</h1><p class="muted">${esc(nowKST())} 불러옴 · 5분마다 새로 읽어요</p></div><button id="rf" type="button">새로고침</button></header>
+<nav class="tabs" role="tablist" aria-label="보기 선택">${[["past", "과거"], ["today", "오늘"], ["tomorrow", "내일"]].map(([k, v]) => `<button type="button" role="tab" data-t="${k}">${v}</button>`).join("")}</nav>
+<div class="cols">${pastSec(list, today, RP)}${todaySec(list, today, P)}${tomorrowSec(list, today, P)}</div>
+<p class="sos"><b>바로 119</b> 발작 5분 이상 · 깨어나지 않고 연달아 · 숨쉬기 힘듦 · 머리를 다침 · 한쪽 마비나 말이 어눌함 · 물속 · 처음 겪는 증상</p>
+${detailSec(B, P, RP)}
+<footer>진단이 아니라 담당 선생님과 상의할 참고 자료예요.<br>구글 시트 "시간별 기록" 탭(2026-12-22부터)만 읽어요. 기록한 사람의 동의로 공개한 실제 기록이에요. © FUNBOX STUDIO</footer>`;
+    app.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { setTab(b.dataset.t); history.replaceState(null, "", "#" + b.dataset.t); });
+    const more = document.getElementById("more"); if (more) more.ontoggle = () => { state.moreOpen = more.open; };
     const rf = document.getElementById("rf"); if (rf) rf.onclick = load;
+    setTab(state.tab);
   }
 
   let busy = false;
@@ -271,10 +376,10 @@ footer{font-size:12px;color:var(--muted);text-align:center;margin-top:20px;line-
     if (busy) return; busy = true;
     fetch(CSV_URL + "&t=" + Date.now()).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
       .then(t => render(parseCSV(t)))
-      .catch(e => { app.innerHTML = `<p class="muted">시트를 읽지 못했어요 (${esc(e.message)}). 잠시 뒤 다시 열어 주세요.</p>`; })
+      .catch(e => { if (!app.querySelector(".cols")) app.innerHTML = `<p class="muted">시트를 읽지 못했어요 (${esc(e.message)}). 잠시 뒤 다시 열어 주세요.</p>`; })
       .finally(() => { busy = false; });
   }
-  g.HealthDash = { parseCSV, build, predict, parseWhen, render };
-  if (app) { load(); setInterval(load, 300000); }
+  g.HealthDash = { parseCSV, build, predict, replay, parseWhen, mood, render };
+  if (app) { const h = (location.hash || "").slice(1); if (["past", "today", "tomorrow"].includes(h)) state.tab = h; load(); setInterval(load, 300000); }
 })(typeof window !== "undefined" ? window : globalThis);
 </script></body></html>
