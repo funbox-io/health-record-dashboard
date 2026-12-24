@@ -38,7 +38,7 @@ button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px soli
 .strip{display:flex;gap:4px;width:100%}.strip i{flex:1;height:16px;border-radius:4px;font-style:normal;font-size:9px;line-height:16px;text-align:center;color:var(--danger)}.strip .s-ok{background:var(--ok-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 35%,transparent)}.strip .s-sick{background:var(--danger-bg);box-shadow:inset 0 0 0 1px var(--danger)}.strip .s-none{border:1px dashed var(--line)}
 .gauge{display:flex;gap:3px;width:100%;min-width:120px}.gauge i{flex:1;position:relative;height:8px;border-radius:4px;background:var(--line);font-style:normal}.gauge i.g0.on{background:var(--ok)}.gauge i.g1.on{background:var(--warn)}.gauge i.g2.on{background:var(--danger)}
 .gauge em{position:absolute;top:10px;left:0;right:0;text-align:center;font-style:normal;font-size:11px;color:var(--muted)}.gauge i.on em{color:var(--text);font-weight:700}
-.status .gauge{margin-left:auto;max-width:150px;margin-bottom:14px}.note .gauge{margin:8px 0 16px}
+.status{flex-wrap:wrap}.status .gauge{flex-basis:100%;margin:0 0 16px 44px}.note .gauge{margin:8px 0 16px}
 .ic{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:var(--card)}.ic-ok{background:var(--ok)}.ic-bad{background:var(--danger)}.ic-wait{background:var(--wait)}.ic-t{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jg{white-space:nowrap}.jg-in{color:var(--muted)}.jg-out{color:var(--warn);font-weight:700}.jg-wait{color:var(--muted)}
 .dl{white-space:nowrap;margin-left:4px}.dl-n,.dl-0{color:var(--muted)}.dl-good{color:var(--ok);font-weight:700}.dl-bad{color:var(--warn);font-weight:700}
@@ -77,7 +77,7 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
  .cols{display:block}.col,.data{display:none;margin:0}.col.on,.data.on{display:flex}.data.on{display:block}
  .dv-grid{grid-template-columns:1fr}
 }
-@media (max-width:420px){.tabs button{font-size:15px}.pick select{min-width:0;flex:1}.pick{width:100%}.tile{padding:10px}.m-v{font-size:20px}.status .gauge{display:none}}
+@media (max-width:420px){.tabs button{font-size:15px}.pick select{min-width:0;flex:1}.pick{width:100%}.tile{padding:10px}.m-v{font-size:20px}}
 </style></head><body><main id="app"><p class="muted">불러오는 중…</p></main>
 <script>(function (g) {
   "use strict";
@@ -380,7 +380,7 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
     const stripTile = mtile("최근 7일 증상", "", vu(s7, "일"), strip7(list, today), "");
     let status, tiles;
     if (!P.ready) {
-      status = statusBox("wait", "…", "기록 모으는 중", `${MIN_DAYS}일 기록이 모이면 보여요`, gauge(null));
+      status = statusBox("wait", "…", "기록 모으는 중", `${MIN_DAYS}일 기록이 모이면 보여요`);
       tiles = mtile("기록한 날", `${MIN_DAYS}일 필요`, vu(`${P.nDays} / ${MIN_DAYS}`, "일"), fillBar(P.nDays, MIN_DAYS, null), `<span class="jg jg-in">${Math.max(0, MIN_DAYS - P.nDays)}일 남음</span>`)
         + mtile("증상 있던 날", `${MIN_SICK}일 필요`, vu(`${P.nSick} / ${MIN_SICK}`, "일"), fillBar(P.nSick, MIN_SICK, null, "v-fill warn"), "") + recTile + stripTile;
     } else {
