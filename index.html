@@ -221,13 +221,15 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
     for (const it of r.info) { const cz = w[j] * it.z, cm = it.miss ? w[j + 1] : 0; j += 2;
       const nm = nameOf(it.h);
       if (it.miss && allMiss) missSum += cm;
-      else if (it.miss && Math.abs(cm) > 1e-6) out.push({ c: cm, t: `${when} ${nm} 기록 없음` });
-      else if (!it.miss && Math.abs(cz) > 1e-6) { const hi = it.z > 0, word = /약/.test(it.h) ? (it.v ? "약 먹음" : "약 안 먹음") : /^수면$/.test(it.h) ? (hi ? "잠이 평소보다 길었음" : "잠이 평소보다 짧았음") : `${nm} 평소보다 ${hi ? "높았음" : "낮았음"}`;
+      else if (it.miss && Math.abs(cm) > 1e-6) out.push({ c: cm, t: SHOW_RE.test(it.h) ? `${when} ${nm} 기록 없음` : `${when} 활동 기록 없음` });
+      else if (!it.miss && Math.abs(cz) > 1e-6) { const hi = it.z > 0, word = /약/.test(it.h) ? (it.v ? "약 먹음" : "약 안 먹음") : /^수면$/.test(it.h) ? (hi ? "잠이 평소보다 길었음" : "잠이 평소보다 짧았음")
+          : !SHOW_RE.test(it.h) ? `활동이 평소보다 ${hi ? "많았음" : "적었음"}` : `${nm} 평소보다 ${hi ? "높았음" : "낮았음"}`;
         out.push({ c: cz, t: /약/.test(it.h) ? `${when} ${word}` : `${when} ${word}` }); } }
     if (allMiss && Math.abs(missSum) > 1e-6) out.push({ c: missSum, t: `${when} 기록 없음` });
     let hc = 0; for (let k = 0; k < r.fh.x.length; k++) hc += w[j + k] * r.fh.x[k];
     if (Math.abs(hc) > 1e-6) out.push({ c: hc, t: r.fh.sn == null ? "아직 증상 기록 없음" : `마지막 증상 후 ${r.fh.sn}일 · 최근 7일 증상 ${r.fh.s7}일` });
-    return out.sort((a, b) => Math.abs(b.c) - Math.abs(a.c));
+    const m = new Map(); for (const r of out) { const k = r.t; if (m.has(k)) m.get(k).c += r.c; else m.set(k, { c: r.c, t: r.t }); }
+    return [...m.values()].sort((a, b) => Math.abs(b.c) - Math.abs(a.c));
   }
   function predict(list, today) {
     const nSick = list.filter(d => d.sick).length, M = model(list);
@@ -378,9 +380,11 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
     return `<div class="cal"><div class="cal-h">${[..."일월화수목금토"].map(x => `<span>${x}</span>`).join("")}</div><div class="cal-g">${cells}</div></div>
 <div class="lgs"><span><i class="c-sick"></i>증상 있던 날</span><span><i class="c-ok"></i>기록한 날</span><span><i class="c-none"></i>기록 없음</span></div>`;
   }
-  const GROUP_NAMES = [["life", "수면·약·컨디션"], ["heart", "심박·호흡·산소"], ["act", "활동"], ["etc", "그 밖"]];
+  const SHOW_RE = /^(증상 시작|증상|지속 시간|강도|수면|약 복용|컨디션|심박수|심박 변이|수면 심박수|안정 시 심박수|호흡수|혈중 산소)(\s*\(|$)/;
+  const shownHs = () => state.headers.filter(h => h && h !== state.whenH && SHOW_RE.test(h));
+  const GROUP_NAMES = [["sym", "증상 기록"], ["life", "수면·약·컨디션"], ["heart", "심박·호흡·산소"]];
   function fillTiles(days, label) {
-    const hs = state.headers.filter(h => h && h !== state.whenH);
+    const hs = shownHs();
     const out = GROUP_NAMES.map(([k, nm]) => { const cols = hs.filter(h => groupOf(h) === k); if (!cols.length) return "";
       const tot = cols.length * days.length, got = days.reduce((a, d) => a + cols.filter(h => d.cells[h]).length, 0), pc = tot ? Math.round(got / tot * 100) : 0;
       return mtile(nm, `${cols.length}칸`, vu(pc, "%"), fillBar(pc, 100, null), `<span class="jg jg-in">${label}</span>`); }).filter(Boolean).slice(0, 4);
@@ -396,7 +400,7 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
   const whyList = why => why.length ? `<ul class="why">${why.slice(0, 8).map(r => `<li><b class="${r.c > 0 ? "up" : "down"}">${r.c > 0 ? "↑" : "↓"}</b> ${esc(r.t)}</li>`).join("")}</ul>` : `<p class="small">아직 없어요.</p>`;
   const collecting = P => statusBox("wait", "…", `기록 모으는 중 (${P.nDays}일 / ${MIN_DAYS}일)`, `증상 있던 날 ${P.nSick}일 / ${MIN_SICK}일`);
   function colList(days) {
-    const hs = state.headers.filter(h => h && h !== state.whenH);
+    const hs = shownHs();
     return GROUP_NAMES.map(([k, nm]) => { const cols = hs.filter(h => groupOf(h) === k); if (!cols.length) return "";
       return `<div class="dv-g"><h3>${nm}</h3><ul class="dv compact">${cols.map(h => { const c = days.filter(d => d.cells[h]).length;
         return `<li><span class="dv-n">${esc(nameOf(h))}</span><b class="dv-v">${c}<small> / ${days.length}일</small></b></li>`; }).join("")}</ul></div>`; }).join("");
@@ -462,7 +466,7 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
     }
     return card("tomorrow", "내일", midDay(tom), status, tiles, `${P.ready && !todayRec ? "오늘 기록이 들어오면 다시 계산해요. " : ""}진단이 아니에요. 평소보다 잦아지거나 강해지면 병원에 먼저 연락해 보세요.`, more, ml);
   }
-  const GROUPS = [["heart", /심박|호흡|산소|VO2|심폐/], ["act", /운동|에너지|걸음|거리|층|속도|보행|일광|서 있/], ["life", /수면|약|컨디션|증상|지속|강도|기분|메모/]];
+  const GROUPS = [["sym", /^(증상 시작|증상|지속 시간|강도)$/], ["heart", /심박|호흡|산소|VO2|심폐/], ["act", /운동|에너지|걸음|거리|층|속도|보행|일광|서 있/], ["life", /수면|약|컨디션|기분|메모/]];
   function groupOf(h) { for (const [k, re] of GROUPS) if (re.test(h)) return k; return "etc"; }
   const unitOf = h => { const m = h.match(/\(([^)]+)\)\s*$/); return m ? m[1] : ""; };
   const nameOf = h => h.replace(/\s*\([^)]*\)\s*$/, "");
@@ -491,11 +495,13 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
     return `<b class="dv-v">${esc(shown)}${sp.unit && c.lo != null && !/^수면$/.test(h) ? `<small> ${esc(sp.unit)}</small>` : ""}</b><span class="dv-s">${st}</span>`;
   }
   function groupView(d, list, compact) {
-    const hs = state.headers.filter(h => h && h !== state.whenH);
-    const by = { heart: [], act: [], life: [], etc: [] }; hs.forEach(h => by[groupOf(h)].push(h));
-    const order = [["life", "수면·약·컨디션·증상"], ["heart", "심박·호흡·산소"], ["act", "활동"], ["etc", "그 밖의 기록"]];
+    const hs = shownHs();
+    const by = { sym: [], heart: [], act: [], life: [], etc: [] }; hs.forEach(h => by[groupOf(h)].push(h));
+    const order = [["sym", "증상 기록"], ["life", "수면·약·컨디션"], ["heart", "심박·호흡·산소"]];
+    const sinceRow = k => { if (k !== "sym") return ""; const prev = list.filter(x => x.sick && x.day < d.day); const n = prev.length ? dayNum(d.day) - dayNum(prev[prev.length - 1].day) : null;
+      return `<li><span class="dv-n">지난 증상 후</span><b class="dv-v">${d.sick ? "이날 증상" : n == null ? "–" : `${n}<small> 일</small>`}</b><span class="dv-s"></span></li>`; };
     return order.filter(([k]) => by[k].length).map(([k, label]) => {
-      const rows = by[k].filter(h => !compact || d.cells[h]).map(h => `<li><span class="dv-n">${esc(nameOf(h))}</span>${valueCell(list, d, h)}${compact ? "" : `<span class="dv-c">${spark(list, h, d.day)}</span>`}</li>`).join("");
+      const rows = sinceRow(k) + by[k].filter(h => !compact || d.cells[h]).map(h => `<li><span class="dv-n">${esc(nameOf(h))}</span>${valueCell(list, d, h)}${compact ? "" : `<span class="dv-c">${spark(list, h, d.day)}</span>`}</li>`).join("");
       return rows ? `<div class="dv-g"><h3>${label}</h3><ul class="dv${compact ? " compact" : ""}">${rows}</ul></div>` : "";
     }).join("") || `<p class="small">이날은 적힌 값이 없어요.</p>`;
   }
@@ -503,12 +509,12 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
     if (!list.length) return `<section class="data" id="data"><h2>모든 기록</h2><p class="small">아직 기록이 없어요.</p></section>`;
     const days = list.map(d => d.day); if (!days.includes(state.selDay)) state.selDay = days[days.length - 1];
     const i = days.indexOf(state.selDay), d = list[i];
-    const h = d.hourly || [], cols = state.headers.map((x, ci) => ({ x, ci })).filter(o => o.x && o.x !== state.whenH);
+    const h = d.hourly || [], cols = state.headers.map((x, ci) => ({ x, ci })).filter(o => o.x && o.x !== state.whenH && SHOW_RE.test(o.x));
     const hourly = h.length > 1 ? `<div class="dv-g wide"><h3>${esc(shortDay(d.day))} 시간별</h3><div class="tw"><table class="tbl"><thead><tr><th>시각</th>${cols.map(o => `<th>${esc(nameOf(o.x))}</th>`).join("")}</tr></thead><tbody>${
       h.map(x => `<tr><td>${pad(x.w.hour)}:${pad(x.w.min)}</td>${cols.map(o => `<td>${esc(x.r[o.ci] || "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>` : "";
     return `<section class="data" id="data" aria-labelledby="h-data"><header class="data-h"><h2 id="h-data">모든 기록</h2>
 <div class="pick"><button type="button" id="dprev" aria-label="전날"${i ? "" : " disabled"}>‹</button><select id="dsel" aria-label="날짜 고르기">${days.slice().reverse().map(k => `<option value="${k}"${k === state.selDay ? " selected" : ""}>${esc(midDay(k))}${list[days.indexOf(k)].sick ? " · 증상" : ""}</option>`).join("")}</select><button type="button" id="dnext" aria-label="다음 날"${i < days.length - 1 ? "" : " disabled"}>›</button></div></header>
-<p class="small">그래프는 최근 30일이에요. 굵은 점이 고른 날이고, 점을 누르면 그날로 바뀌어요. 옅은 띠는 평소 범위예요(기록 ${BASE_MIN}일부터).</p>
+<p class="small">증상과 관련된 칸만 보여 드려요. 그래프는 최근 30일이에요. 굵은 점이 고른 날이고, 점을 누르면 그날로 바뀌어요. 옅은 띠는 평소 범위예요(기록 ${BASE_MIN}일부터).</p>
 <div class="dv-grid">${groupView(d, list, false)}${hourly}</div></section>`;
   }
   function banner(m) {
