@@ -62,17 +62,13 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
 .buddy-slot{flex:none;width:120px;height:120px;display:flex;align-items:center;justify-content:center}.buddy-slot.is3d .buddy{display:none}.buddy3d{width:120px;height:120px;display:block}
 @media (max-width:380px){.buddy-slot,.buddy3d{width:96px;height:96px}}
 </style></head><body><main id="app"><p class="muted">불러오는 중…</p></main>
-<script>/* 건강 기록 대시보드 (2026-12-25~): 과거 · 오늘 · 내일 세 칸.
-   구글 시트 "시간별 기록" 탭만 읽어요. 열은 머리줄 이름으로 찾고, 처음 보는 열은 "자세히 보기"에 보여 줘요.
-   진단이 아니라 담당 선생님과 상의할 참고 자료예요. 가상 데이터는 쓰지 않아요. */
-(function (g) {
+<script>(function (g) {
   "use strict";
   const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTRRurfxEqnQbs24ppc20TTosQuQUCJQrgnj9q2KYw4Cy_VkqihcFpFB273MhrPqGeXe1scCr0746-a/pub?gid=435627378&single=true&output=csv";
-  const MIN_DAYS = 14, MIN_SICK = 3;          // 예측을 켜는 기준: 기록한 날 14일, 증상 있던 날 3일
-  const REPLAY_MAX = 60;                      // 과거 성적: 최근 60일까지만 다시 계산
+  const MIN_DAYS = 14, MIN_SICK = 3;
+  const REPLAY_MAX = 60;
   const app = typeof document !== "undefined" ? document.getElementById("app") : null;
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
   const parseCSV = t => { const out = []; let row = [], cur = "", q = false;
     for (let i = 0; i < t.length; i++) { const ch = t[i];
       if (q) { if (ch === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
@@ -80,8 +76,6 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
       else if (ch === "\n") { row.push(cur.replace(/\r$/, "")); out.push(row); row = []; cur = ""; } else if (ch !== "\r") cur += ch; }
     if (cur || row.length) { row.push(cur); out.push(row); }
     return out; };
-
-  // 날짜·시각: "2026-12-22", "2026. 12. 23 09:00", "2026-12-23 09:00", "2026/12/23" 모두 읽음
   const pad = n => String(n).padStart(2, "0");
   const parseWhen = s => { const m = String(s || "").trim().match(/^(\d{4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})\.?(?:\s+(\d{1,2}):(\d{2}))?/);
     if (!m) return null; return { day: `${m[1]}-${pad(m[2])}-${pad(m[3])}`, hour: m[4] != null ? +m[4] : null, min: m[5] != null ? +m[5] : 0 }; };
@@ -92,21 +86,17 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
   const WD = "일월화수목금토", wday = k => WD[new Date(dayNum(k) * 864e5).getUTCDay()];
   const shortDay = k => `${+k.slice(5, 7)}/${+k.slice(8, 10)}`;
   const midDay = k => `${+k.slice(5, 7)}월 ${+k.slice(8, 10)}일 (${wday(k)})`;
-
   const num = v => { const s = String(v == null ? "" : v).replace(/,/g, "").trim(); if (!s || !/^-?\d+(\.\d+)?$/.test(s)) return null; return +s; };
   const range = v => { const m = String(v || "").replace(/,/g, "").match(/(-?\d+(?:\.\d+)?)\s*[~\-–]\s*(-?\d+(?:\.\d+)?)/); if (m) return [+m[1], +m[2]]; const n = num(v); return n == null ? null : [n, n]; };
   const hm = v => { const m = String(v || "").trim().match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] + +m[2] / 60 : null; };
   const fmtHM = h => h == null ? "" : `${Math.floor(h)}:${pad(Math.round((h % 1) * 60))}`;
   const fmtSleep = h => { if (h == null) return ""; const H = Math.floor(h), M = Math.round((h % 1) * 60); return M ? `${H}시간 ${M}분` : `${H}시간`; };
   const fmtN = n => n == null ? "" : (Math.round(n * 10) / 10).toLocaleString("ko-KR");
-  const NONE_RE = /^(없음|없어요|없다|없슴|무|x|-|–|0|아니요|아님|해당 ?없음)$/i;   // "없음"이라고 적은 칸은 증상으로 세지 않음
+  const NONE_RE = /^(없음|없어요|없다|없슴|무|x|-|–|0|아니요|아님|해당 ?없음)$/i;
   const medTaken = m => !m ? null : /안\s*먹|못\s*먹|^x$|^-$|거름|건너/i.test(m) ? false : true;
-
-  // 알려진 열 (머리줄 이름). 없으면 그 칸은 비워 둠.
   const K = { when: "시각", hr: "심박수", ex: "운동 시간", act: "활동 에너지", hrv: "심박 변이", rr: "호흡수", spo2: "혈중 산소", sleep: "수면",
     sStart: "증상 시작", sym: "증상", dur: "지속 시간", inten: "강도", med: "약 복용", cond: "컨디션" };
-  const SUM_RE = /운동 시간|에너지|걸음|거리|층수|일광|카페인|수분/;   // 하루 동안 더하는 값
-
+  const SUM_RE = /운동 시간|에너지|걸음|거리|층수|일광|카페인|수분/;
   function build(rows) {
     const H = (rows[0] || []).map(h => String(h || "").trim());
     const idx = {}; for (const k in K) idx[k] = H.indexOf(K[k]);
@@ -115,7 +105,7 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
     const days = new Map(), wi = idx.when >= 0 ? idx.when : 0;
     for (const r of rows.slice(1)) {
       const w = parseWhen(r[wi]); if (!w) continue;
-      if (!r.some((v, i) => i !== wi && String(v || "").trim())) continue;   // 날짜만 있고 값이 없는 줄은 건너뜀
+      if (!r.some((v, i) => i !== wi && String(v || "").trim())) continue;
       if (!days.has(w.day)) days.set(w.day, { day: w.day, rows: [] });
       days.get(w.day).rows.push({ w, r });
     }
@@ -145,10 +135,8 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
     });
     return { H, idx, extraCols, list };
   }
-
-  // ── 예측: 구간화 로지스틱 회귀(L2, C=0.3). 이 탭에 기록이 있는 날만 학습에 씀 (기록 없는 날은 "모름").
   const sig = z => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
-  function fitLR(X, Y) {
+  function fitM(X, Y) {
     const n = X.length, k = X[0].length, m = k + 1, lam = 1 / 0.3, Z = X.map(r => r.concat(1));
     let w = new Array(m).fill(0);
     for (let it = 0; it < 50; it++) {
@@ -166,19 +154,18 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
     return x => sig(x.reduce((a, v, j) => a + w[j] * v, w[k]));
   }
   const EDGES = [0, 1, 2, 3, 7, 14, 30, 60, Infinity];
-  function feat(sickNums, i) {   // i일(일 번호) 전까지의 증상 날짜(일 번호 배열)만 봄
+  function feat(sickNums, i) {
     let lastS = null, s7 = 0, s30 = 0;
     for (const d of sickNums) { if (d >= i) break; lastS = d; if (i - d <= 7) s7++; if (i - d <= 30) s30++; }
     const sn = lastS == null ? 0 : i - lastS, x = EDGES.slice(1).map((b, j) => sn > EDGES[j] && sn <= b ? 1 : 0);
     x.push(s7 === 0 ? 1 : 0, s7 === 1 ? 1 : 0, s7 >= 2 ? 1 : 0, s30 === 0 ? 1 : 0, s30 === 1 ? 1 : 0, s30 === 2 ? 1 : 0, s30 >= 3 ? 1 : 0);
     return { x, sn: lastS == null ? null : sn, s7, s30 };
   }
-  // train(기록한 날 배열)만으로 배워서 day t의 가능성을 냄. t-1 기록이 train에 없으면 t-1 가능성을 섞음.
   function model(train) {
     const sickDays = train.filter(d => d.sick);
     if (train.length < MIN_DAYS || sickDays.length < MIN_SICK) return null;
     const sickNums = sickDays.map(d => dayNum(d.day)).sort((a, b) => a - b);
-    const f = fitLR(train.map(d => feat(sickNums, dayNum(d.day)).x), train.map(d => d.sick ? 1 : 0));
+    const f = fitM(train.map(d => feat(sickNums, dayNum(d.day)).x), train.map(d => d.sick ? 1 : 0));
     return { f, sickNums, n: train.length, nSick: sickDays.length };
   }
   function predict(list, today) {
@@ -186,14 +173,11 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
     if (!M) return { ready: false, nDays: list.length, nSick };
     const { f, sickNums } = M, t = dayNum(today), todayRec = list.find(d => d.day === today);
     const ft = feat(sickNums, t), pToday = f(ft.x);
-    // 내일: 오늘 기록이 있으면 오늘 결과를 넣어 다시 계산, 없으면 오늘 가능성으로 두 경우를 섞음
     const withToday = sickNums.includes(t) ? sickNums : sickNums.concat(t).sort((a, b) => a - b), without = sickNums.filter(d => d !== t);
     const p1 = f(feat(withToday, t + 1).x), p0 = f(feat(without, t + 1).x);
     const pTom = todayRec ? (todayRec.sick ? p1 : p0) : pToday * p1 + (1 - pToday) * p0;
     return { ready: true, nDays: list.length, nSick, pToday, pTom, todayKnown: !!todayRec, ft, base: nSick / list.length };
   }
-  // ── 과거: 이 페이지의 모델을 지난 날짜에 다시 돌려 봄 (그날보다 앞선 기록만으로 배움)
-  //   당일 예측 = 전날까지 기록으로 그날을 본 값, 하루 전 예측 = 전전날까지 기록으로 (전날 결과는 섞어서) 본 값
   function replay(list) {
     const rows = [];
     const start = Math.max(0, list.length - REPLAY_MAX);
@@ -216,18 +200,12 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
         brier, auc, meanP: R.reduce((a, r) => a + r[key], 0) / R.length, rate: pos.length / R.length }; };
     return { rows, day: score("pDay"), prev: score("pPrev") };
   }
-
-  // ── 쉬운 말
   const LV_MID = 0.12, LV_HIGH = 0.3;
   const level = p => p >= LV_HIGH ? ["danger", "높음", "조금 더 살펴봐 주세요"] : p >= LV_MID ? ["warn", "보통", "평소처럼 지내면서 지켜봐요"] : ["ok", "낮음", "편하게 지내도 괜찮아 보여요"];
   const COND = ["", "아주 나쁨", "나쁨", "보통", "좋음", "아주 좋음"];
   const pct = p => Math.round(p * 100);
   const bar = (v, max, cls) => `<div class="mbar ${cls || ""}" role="presentation"><i style="width:${Math.min(100, Math.round(v / max * 100))}%"></i></div>`;
   const rng2 = r => r ? (r[0] === r[1] ? fmtN(r[0]) : `${fmtN(r[0])}~${fmtN(r[1])}`) : "";
-
-  // ── 캐릭터 "기록이" (이 페이지에서 직접 그린 캐릭터). 표정은 실제 기록으로만 바뀜.
-  //   입: 컨디션(1~5), 눈: 수면 6시간 미만이면 졸린 눈, 새싹: 약 먹었으면 곧게·안 먹었거나 모르면 숙임,
-  //   증상 있던 날: 작은 하트를 안고 편안한 얼굴, 기록 없으면 기다리는 얼굴.
   function mood(d, P) {
     const care = !!(P && P.ready && (P.pToday >= LV_HIGH || P.pTom >= LV_HIGH));
     if (!d) return { face: "wait", mouth: 0, sleepy: false, leaf: "down", heart: false, cond: null, med: null, care, say: "오늘 기록을 기다리고 있어요" };
@@ -255,10 +233,7 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
 <path d="M60 26 C88 26 100 46 100 70 C100 96 84 108 60 108 C36 108 20 96 20 70 C20 46 32 26 60 26Z" class="bd-body"/>
 <ellipse cx="38" cy="70" rx="6" ry="4" class="bd-cheek"/><ellipse cx="82" cy="70" rx="6" ry="4" class="bd-cheek"/>${eyes}${mouth}${heart}</svg>`;
   }
-
-  // ── 세 칸
   function tile(label, val, sub) { return `<div class="tile"><span>${esc(label)}</span><b>${val ? esc(val) : "–"}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div>`; }
-
   function todaySec(list, today, P) {
     const rec = list.find(d => d.day === today), latest = list[list.length - 1], d = rec || latest;
     const m = mood(rec || null, P); state.mood = m;
@@ -282,7 +257,6 @@ ${tile("심박수", rng2(d.hr), d.hr ? "하루 가장 낮음~높음 (bpm)" : "")
     return `<section class="col" id="today" aria-labelledby="h-today"><header class="col-h"><h2 id="h-today">오늘</h2><span>${esc(midDay(today))}</span></header>
 <div class="buddy-row"><div class="buddy-slot" aria-hidden="true">${buddy(m, 88)}</div><p class="bubble">${esc(m.say)}</p></div>${body}${risk}</section>`;
   }
-
   function tomorrowSec(list, today, P) {
     const tom = numToDay(dayNum(today) + 1);
     let body;
@@ -291,11 +265,10 @@ ${tile("심박수", rng2(d.hr), d.hr ? "하루 가장 낮음~높음 (bpm)" : "")
 <div class="mrow"><span>증상 있던 날</span><b>${P.nSick} / ${MIN_SICK}일</b></div>${bar(P.nSick, MIN_SICK, "warn")}</div>`;
     else { const [c, w, tip] = level(P.pTom);
       body = `<div class="risk big r-${c}"><span>내일 증상 가능성</span><b>${w}</b><small>${pct(P.pTom)}%</small></div><p class="tip">${tip}</p>
-<p class="small">${P.todayKnown ? "오늘 기록까지 반영했어요." : "오늘 기록이 아직 없어서 오늘 가능성을 섞어 계산했어요. 오늘 기록이 들어오면 다시 계산해요."}</p>`; }
+<p class="small">${P.todayKnown ? "오늘 기록까지 반영했어요." : "오늘 기록이 들어오면 다시 계산해요."}</p>`; }
     return `<section class="col" id="tomorrow" aria-labelledby="h-tom"><header class="col-h"><h2 id="h-tom">내일</h2><span>${esc(midDay(tom))}</span></header>${body}
 <p class="small">진단이 아니에요. 평소보다 잦아지거나 강해지면 병원에 먼저 연락해 보세요.</p></section>`;
   }
-
   function calendar(list, today) {
     const recs = new Map(list.map(d => [d.day, d])), t = dayNum(today);
     const first = list.length ? Math.max(dayNum(list[0].day), t - 34) : t;
@@ -307,20 +280,17 @@ ${tile("심박수", rng2(d.hr), d.hr ? "하루 가장 낮음~높음 (bpm)" : "")
     return `<div class="cal"><div class="cal-h">${[..."일월화수목금토"].map(x => `<span>${x}</span>`).join("")}</div><div class="cal-g">${cells}</div></div>
 <div class="lgs"><span><i class="c-sick"></i>증상 있던 날</span><span><i class="c-ok"></i>기록한 날</span><span><i class="c-none"></i>기록 없음</span></div>`;
   }
-
   function pastSec(list, today, RP) {
     const sick = list.filter(d => d.sick);
     const sickList = sick.slice(-5).reverse().map(d => `<li><b>${esc(shortDay(d.day))}</b><span>${esc([d.sStart, d.sym].filter(Boolean).join(" · "))}${d.dur ? ` <small>· ${esc(d.dur)}</small>` : ""}</span></li>`).join("");
     const sc = RP.day, sp = RP.prev;
     const line = (name, s) => s ? `<li><b>${name}</b>${s.nPos ? `증상 있던 ${s.nPos}일 중 <strong>${s.caught}일</strong>을 미리 "보통 이상"으로 봤어요.` : `이 기간엔 증상 있던 날이 없었어요.`} ${s.flagged ? `"보통 이상"이라고 한 ${s.flagged}일 중 실제 증상은 ${s.flaggedHit}일이었어요.` : ""} <small>(${s.n}일 기준)</small></li>` : "";
-    const perf = (sc || sp) ? `<ul class="perf">${line("오늘 예측", sc)}${line("내일 예측", sp)}</ul>` : `<p class="small">예측 성적은 학습이 시작되면 보여요. 그때부터 지난 오늘·내일 예측이 실제 기록과 얼마나 맞았는지 여기에 적어요.</p>`;
+    const perf = (sc || sp) ? `<ul class="perf">${line("오늘 예측", sc)}${line("내일 예측", sp)}</ul>` : `<p class="small">예측 성적은 학습이 시작되면 보여요. 그때부터 지난 예측이 실제 기록과 얼마나 맞았는지 여기에 적어요.</p>`;
     return `<section class="col" id="past" aria-labelledby="h-past"><header class="col-h"><h2 id="h-past">과거</h2><span>${list.length ? `${esc(shortDay(list[0].day))}부터 ${list.length}일 기록` : "기록 없음"}</span></header>
 <p class="sum">기록한 날 <b>${list.length}일</b> · 증상 있던 날 <b>${sick.length}일</b></p>${calendar(list, today)}
 ${sick.length ? `<h3>최근 증상</h3><ul class="symlist">${sickList}</ul>` : `<p class="small">아직 증상 있던 날이 없어요.</p>`}
 <h3>예측은 얼마나 맞았나</h3>${perf}</section>`;
   }
-
-  // ── 자세히 보기 (담당 선생님용 숫자)
   function lineChart(list) {
     const pts = list.slice(-30); if (pts.length < 2) return `<p class="small">이틀 이상 쌓이면 그래프가 그려져요.</p>`;
     const W = 640, Hh = 180, L = 34, Rr = 34, T = 12, B = 26, n = pts.length, xs = i => L + (W - L - Rr) * (i / (n - 1));
@@ -344,20 +314,11 @@ ${sick.length ? `<h3>최근 증상</h3><ul class="symlist">${sickList}</ul>` : `
     const latest = list[list.length - 1], h = (latest && latest.hourly) || [];
     const hourly = h.length > 1 ? `<h3>${esc(shortDay(latest.day))} 시간별 기록</h3><div class="tw"><table class="tbl"><thead><tr><th>시각</th><th>심박수</th><th>심박 변이</th><th>혈중 산소</th><th>증상</th></tr></thead><tbody>${
       h.map(x => { const r = x.r, c = n => n >= 0 ? esc(r[n] || "") : ""; return `<tr><td>${pad(x.w.hour)}:${pad(x.w.min)}</td><td>${c(B.idx.hr)}</td><td>${c(B.idx.hrv)}</td><td>${c(B.idx.spo2)}</td><td>${c(B.idx.sym)}</td></tr>`; }).join("")}</tbody></table></div>` : "";
-    const m3 = v => v == null ? "–" : v.toFixed(3);
-    const scoreRow = (name, s) => s ? `<tr><td>${name}</td><td>${s.n}</td><td>${s.nPos}</td><td>${m3(s.brier)}</td><td>${m3(s.auc)}</td><td>${pct(s.meanP)}% / ${pct(s.rate)}%</td></tr>` : `<tr><td>${name}</td><td colspan="5">아직 없음</td></tr>`;
-    const replayRows = RP.rows.slice(-14).reverse().map(r => `<tr><td>${esc(shortDay(r.day))}</td><td>${r.y ? "있음" : "없음"}</td><td>${r.pDay != null ? pct(r.pDay) + "%" : "–"}</td><td>${r.pPrev != null ? pct(r.pPrev) + "%" : "–"}</td></tr>`).join("");
-    const model = `<h3>예측 방법</h3><p class="small">구간화 로지스틱 회귀(L2, C=0.3)를 이 탭에 기록이 있는 날만으로 브라우저에서 매번 다시 배워요. 특징: 마지막 증상 후 일수(1, 2, 3, 4~7, 8~14, 15~30, 31~60, 61일 이상), 최근 7일 증상 날(0, 1, 2+), 최근 30일 증상 날(0, 1, 2, 3+). 기록한 날 ${MIN_DAYS}일·증상 있던 날 ${MIN_SICK}일 전에는 예측하지 않아요. 표시 기준: ${pct(LV_MID)}% 미만 낮음, ${pct(LV_HIGH)}% 미만 보통, 그 이상 높음.
-${P.ready ? `지금 학습: ${P.nDays}일 (증상 ${P.nSick}일, 평균 ${pct(P.base)}%). 마지막 증상 후 ${P.ft.sn == null ? "기록 없음" : P.ft.sn + "일"}, 최근 7일 증상 ${P.ft.s7}일, 30일 ${P.ft.s30}일.` : `지금 ${P.nDays}일 / 증상 ${P.nSick}일이라 아직 학습 전이에요.`}</p>
-<h3>지난 예측 성적 (그날보다 앞선 기록만으로 다시 계산)</h3><p class="small">당일 예측 = 전날까지 기록으로 그날을 본 값. 하루 전 예측 = 전전날까지 기록으로 본 값(전날 결과는 가능성으로 섞음). 최근 ${REPLAY_MAX}일까지.</p>
-<div class="tw"><table class="tbl"><thead><tr><th></th><th>날 수</th><th>증상 날</th><th>Brier</th><th>ROC-AUC</th><th>평균 예측 / 실제</th></tr></thead><tbody>${scoreRow("당일 (오늘 예측)", RP.day)}${scoreRow("하루 전 (내일 예측)", RP.prev)}</tbody></table></div>
-${replayRows ? `<div class="tw"><table class="tbl"><thead><tr><th>날짜</th><th>실제 증상</th><th>당일 예측</th><th>하루 전 예측</th></tr></thead><tbody>${replayRows}</tbody></table></div>` : ""}`;
-    return `<details class="more" id="more"${state.moreOpen ? " open" : ""}><summary>자세히 보기 <small>워치 숫자 · 날짜별 표 · 예측 방법 (담당 선생님용)</small></summary>
+    return `<details class="more" id="more"${state.moreOpen ? " open" : ""}><summary>자세히 보기 <small>워치 숫자 · 날짜별 표 (담당 선생님용)</small></summary>
 <h3>잠과 컨디션</h3>${lineChart(list)}
 <h3>날짜별 기록 (최근 ${recent.length}일)</h3><div class="tw"><table class="tbl"><thead><tr>${head.map(x => `<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
-${hourly}${model}</details>`;
+${hourly}</details>`;
   }
-
   const state = { tab: "today", moreOpen: false, mood: null };
   function setTab(t) { state.tab = t; if (!app) return; app.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t ? "true" : "false")); app.querySelectorAll(".col").forEach(s => s.classList.toggle("on", s.id === t)); }
   function render(rows) {
@@ -372,10 +333,8 @@ ${detailSec(B, P, RP)}
     const more = document.getElementById("more"); if (more) more.ontoggle = () => { state.moreOpen = more.open; };
     const rf = document.getElementById("rf"); if (rf) rf.onclick = load;
     setTab(state.tab);
-    // 3D 캐릭터(buddy3d)가 불러와져 있으면 붙임. 못 불러오면 2D 그림이 그대로 남음.
-    if (g.HealthBuddy3D && state.mood) { try { g.HealthBuddy3D.mount(app.querySelector(".buddy-slot"), state.mood); } catch (e) { /* 2D 유지 */ } }
+    if (g.HealthBuddy3D && state.mood) { try { g.HealthBuddy3D.mount(app.querySelector(".buddy-slot"), state.mood); } catch (e) {  } }
   }
-
   let busy = false;
   function load() {
     if (busy) return; busy = true;
@@ -386,21 +345,9 @@ ${detailSec(B, P, RP)}
   }
   g.HealthDash = { parseCSV, build, predict, replay, parseWhen, mood, render, state };
   if (app) { const h = (location.hash || "").slice(1); if (["past", "today", "tomorrow"].includes(h)) state.tab = h; load(); setInterval(load, 300000); }
-})(typeof window !== "undefined" ? window : globalThis);
-</script><script type="module">/* 기록이 3D (SD 캐릭터, 이 페이지에서 직접 만든 모양). three.js 기본 도형으로만 만들어요.
-   움직임은 실제 기록으로만 정해요 (app.js의 mood):
-   - 컨디션 4~5: 통통 뛰며 기분 좋게 / 3: 잔잔하게 / 1~2: 천천히
-   - 잠 6시간 미만: 눈이 반쯤 감기고 가끔 하품, 고개가 살짝 숙여짐
-   - 약 먹음: 머리 새싹이 곧게 서서 은은하게 빛나고 가끔 손을 흔듦 / 아니면 새싹이 숙여짐
-   - 증상 있던 날: 하트를 안고 앉아서 천천히 숨 쉬기
-   - 오늘 기록 없음: 두리번거리며 기다리기
-   - 예측이 "높음"일 때(학습 시작 후): 앞을 바라보며 조용히 곁에 있기
-   화면에 안 보이면 멈추고, '동작 줄이기' 설정이면 움직이지 않아요. WebGL이 안 되면 2D 그림이 그대로 남아요. */
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-
+})(typeof window !== "undefined" ? window : globalThis);</script><script type="module">import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const SIZE = 120;
-let R = null;   // 한 번만 만드는 렌더러와 장면
-
+let R = null;
 function make() {
   const canvas = document.createElement("canvas");
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true }) || canvas.getContext("webgl", { alpha: true, antialias: true });
@@ -413,19 +360,15 @@ function make() {
   const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 20); cam.position.set(0, 0.45, 5.1); cam.lookAt(0, 0.22, 0);
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd9c7bb, 1.6));
   const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(1.5, 2.5, 3); scene.add(sun);
-
   const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .65, metalness: 0 }, o || {}));
   const skin = M(0xffd9bd), cloth = M(0x8fb6e8), ink = M(0x3a2a20, { roughness: .4 }), cheek = M(0xffab9a, { transparent: true, opacity: .7 }),
     leafM = M(0x5fb37f, { emissive: 0x2f8f57, emissiveIntensity: 0 }), heartM = M(0xef7a86), white = M(0xffffff, { roughness: .3 });
   const sph = (r, m, seg) => new THREE.Mesh(new THREE.SphereGeometry(r, seg || 20, Math.round((seg || 20) * .75)), m);
-
   const root = new THREE.Group(); scene.add(root);
-  // 몸 (작게)
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(.3, .22, 6, 14), cloth); body.position.y = -.42; root.add(body);
   const legL = sph(.12, skin, 12), legR = sph(.12, skin, 12); legL.position.set(-.14, -.82, .02); legR.position.set(.14, -.82, .02); root.add(legL, legR);
   const armPivot = (x) => { const p = new THREE.Group(); p.position.set(x, -.28, 0); const a = sph(.1, skin, 12); a.position.set(x > 0 ? .1 : -.1, -.12, 0); p.add(a); root.add(p); return p; };
   const armL = armPivot(-.26), armR = armPivot(.26);
-  // 머리 (크게)
   const headG = new THREE.Group(); headG.position.y = .05; root.add(headG);
   const head = sph(.62, skin, 28); head.scale.set(1.06, .96, 1); head.position.y = .42; headG.add(head);
   const eyeG = (x) => { const g = new THREE.Group(); g.position.set(x, .44, .56); const e = sph(.075, ink, 14); e.scale.z = .5; const hl = sph(.022, white, 8); hl.position.set(.022, .028, .03); g.add(e, hl); headG.add(g); return g; };
@@ -438,53 +381,42 @@ function make() {
   const frown = new THREE.Mesh(arcGeo(Math.PI * .45), ink); frown.rotation.z = Math.PI / 2 - Math.PI * .225; frown.position.set(0, .16, .6);
   const yawn = sph(.06, ink, 12); yawn.scale.set(1, 1.2, .4); yawn.position.set(0, .23, .59);
   headG.add(smile, small, flat, frown, yawn);
-  // 새싹
   const sprout = new THREE.Group(); sprout.position.y = 1.0; headG.add(sprout);
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(.022, .03, .2, 8), leafM); stem.position.y = .08; sprout.add(stem);
   const leaf = (s) => { const l = sph(.1, leafM, 12); l.scale.set(1.4, .45, .8); l.position.set(s * .11, .2, 0); l.rotation.z = s * .5; sprout.add(l); return l; };
   leaf(-1); leaf(1);
-  // 하트 (증상 있던 날 안고 있음)
   const heart = new THREE.Group(); const h1 = sph(.085, heartM, 14), h2 = sph(.085, heartM, 14); h1.position.x = -.06; h2.position.x = .06;
   const hc = new THREE.Mesh(new THREE.ConeGeometry(.12, .17, 16), heartM); hc.rotation.z = Math.PI; hc.position.y = -.09; heart.add(h1, h2, hc); heart.position.set(0, -.36, .34); root.add(heart);
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(.42, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .1 })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = -.94; scene.add(shadow);
-
   return { renderer, scene, cam, canvas, parts: { root, body, headG, eyeL, eyeR, smile, small, flat, frown, yawn, sprout, leafM, heart, armL, armR, legL, legR, shadow }, mood: null, slot: null, visible: true, raf: 0, t0: performance.now() };
 }
-
 const reduce = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ease = (a, b, k) => a + (b - a) * k;
-
 function pose(t) {
   const P = R.parts, m = R.mood || {}, still = reduce();
   const wait = m.face === "wait", sick = !!m.heart, sleepy = !!m.sleepy, c = m.cond;
   const energy = sick ? .15 : wait ? .45 : c == null ? .5 : c >= 4 ? 1 : c === 3 ? .6 : .3;
   const sp = still ? 0 : t;
-  // 통통 뛰기 / 숨쉬기
   const speed = .9 + energy * 1.6, hop = sick ? 0 : Math.max(0, Math.sin(sp * speed * Math.PI)) * .12 * energy;
   const breathe = Math.sin(sp * (sleepy || sick ? 1.4 : 2.2)) * .015;
   P.root.position.y = (sick ? -.08 : 0) + hop;
   P.root.scale.set(1 + breathe, 1 - breathe + (hop > .01 ? .02 : 0), 1 + breathe);
   P.shadow.scale.setScalar(1 - hop * 1.5);
-  // 몸 흔들기, 두리번
   P.root.rotation.z = Math.sin(sp * speed * .5) * .05 * energy;
   P.headG.rotation.y = wait ? Math.sin(sp * .7) * .45 : m.care ? 0 : Math.sin(sp * .5) * .12;
   P.headG.rotation.x = sleepy ? .14 + Math.sin(sp * .8) * .03 : sick ? .08 : 0;
   P.headG.rotation.z = sleepy ? Math.sin(sp * .6) * .08 : 0;
-  // 눈: 깜빡임, 졸린 눈, 하트 안은 날은 편하게 감은 눈
   const blink = still ? 1 : (sp % 3.7 < .12 ? .12 : 1);
   const open = sick ? .28 : sleepy ? .38 : 1;
   P.eyeL.scale.y = P.eyeR.scale.y = Math.min(open, blink);
-  // 입: 하품(졸릴 때 가끔) > 컨디션
   const yawning = sleepy && !still && (sp % 7) > 5.6;
   const mv = m.mouth == null ? .3 : m.mouth;
   P.yawn.visible = yawning;
   P.smile.visible = !yawning && mv >= .8; P.small.visible = !yawning && mv >= .2 && mv < .8;
   P.flat.visible = !yawning && mv > -.2 && mv < .2; P.frown.visible = !yawning && mv <= -.2;
-  // 새싹: 약 먹었으면 곧게 + 은은한 빛, 아니면 숙임
   const up = m.med === true;
   P.sprout.rotation.z = ease(P.sprout.rotation.z, up ? Math.sin(sp * 1.6) * .08 : .7, .1);
   P.leafM.emissiveIntensity = up ? (still ? .25 : .2 + .2 * (Math.sin(sp * 2) * .5 + .5)) : 0;
-  // 팔: 하트 안기 / 손 흔들기(약 먹은 날, 가끔) / 기본
   P.heart.visible = sick;
   const wave = up && !sick && !still && (sp % 6) < 1.4;
   P.armL.rotation.z = sick ? -.9 : -.15 + Math.sin(sp * speed) * .08 * energy;
@@ -492,7 +424,6 @@ function pose(t) {
   P.armL.rotation.x = sick ? -.6 : 0; P.armR.rotation.x = sick ? -.6 : wave ? -.5 : 0;
   P.legL.position.y = P.legR.position.y = sick ? -.74 : -.82;
 }
-
 function frame() {
   R.raf = 0;
   if (!R.visible || document.hidden) return;
@@ -501,7 +432,6 @@ function frame() {
   if (!reduce()) R.raf = requestAnimationFrame(frame);
 }
 function kick() { if (!R.raf) R.raf = requestAnimationFrame(frame); }
-
 let io = null;
 function mount(slot, mood) {
   if (!slot) return;
@@ -516,9 +446,6 @@ function mount(slot, mood) {
 }
 document.addEventListener("visibilitychange", () => { if (R && !document.hidden) kick(); });
 if (window.matchMedia) { const q = window.matchMedia("(prefers-reduced-motion: reduce)"); if (q.addEventListener) q.addEventListener("change", () => R && kick()); }
-
 window.HealthBuddy3D = { mount };
-// 표가 먼저 그려졌으면 바로 붙임
 const st = window.HealthDash && window.HealthDash.state, slot0 = document.querySelector(".buddy-slot");
-if (st && st.mood && slot0) mount(slot0, st.mood);
-</script></body></html>
+if (st && st.mood && slot0) mount(slot0, st.mood);</script></body></html>
