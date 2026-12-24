@@ -381,9 +381,12 @@ footer{font-size:13px;color:var(--muted);text-align:center;margin-top:20px;line-
   const GROUP_NAMES = [["life", "수면·약·컨디션"], ["heart", "심박·호흡·산소"], ["act", "활동"], ["etc", "그 밖"]];
   function fillTiles(days, label) {
     const hs = state.headers.filter(h => h && h !== state.whenH);
-    return GROUP_NAMES.map(([k, nm]) => { const cols = hs.filter(h => groupOf(h) === k); if (!cols.length) return "";
+    const out = GROUP_NAMES.map(([k, nm]) => { const cols = hs.filter(h => groupOf(h) === k); if (!cols.length) return "";
       const tot = cols.length * days.length, got = days.reduce((a, d) => a + cols.filter(h => d.cells[h]).length, 0), pc = tot ? Math.round(got / tot * 100) : 0;
-      return mtile(nm, `${cols.length}칸`, vu(pc, "%"), fillBar(pc, 100, null), `<span class="jg jg-in">${label}</span>`); }).filter(Boolean).slice(0, 4).join("");
+      return mtile(nm, `${cols.length}칸`, vu(pc, "%"), fillBar(pc, 100, null), `<span class="jg jg-in">${label}</span>`); }).filter(Boolean).slice(0, 4);
+    if (out.length < 4) { const tot = hs.length * days.length, got = days.reduce((a, d) => a + hs.filter(h => d.cells[h]).length, 0), pc = tot ? Math.round(got / tot * 100) : 0;
+      out.push(mtile("모든 칸", `${hs.length}칸`, vu(pc, "%"), fillBar(pc, 100, null, "v-fill ok"), `<span class="jg jg-in">${label}</span>`)); }
+    return out.join("");
   }
   function whyTiles(why, n) {
     const top = why.slice(0, n), mx = Math.max(...top.map(r => Math.abs(r.c)), 1e-9);
