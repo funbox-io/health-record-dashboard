@@ -410,7 +410,7 @@ function make() {
   renderer.setSize(SIZE, SIZE, false);
   canvas.className = "buddy3d"; canvas.setAttribute("aria-hidden", "true");
   const scene = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 20); cam.position.set(0, 0.35, 4.6); cam.lookAt(0, 0.15, 0);
+  const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 20); cam.position.set(0, 0.45, 5.1); cam.lookAt(0, 0.22, 0);
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd9c7bb, 1.6));
   const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(1.5, 2.5, 3); scene.add(sun);
 
@@ -488,8 +488,8 @@ function pose(t) {
   P.heart.visible = sick;
   const wave = up && !sick && !still && (sp % 6) < 1.4;
   P.armL.rotation.z = sick ? -.9 : -.15 + Math.sin(sp * speed) * .08 * energy;
-  P.armR.rotation.z = sick ? .9 : wave ? 2.3 + Math.sin(sp * 10) * .35 : .15 - Math.sin(sp * speed) * .08 * energy;
-  P.armL.rotation.x = P.armR.rotation.x = sick ? -.6 : 0;
+  P.armR.rotation.z = sick ? .9 : wave ? 1.9 + Math.sin(sp * 10) * .3 : .15 - Math.sin(sp * speed) * .08 * energy;
+  P.armL.rotation.x = sick ? -.6 : 0; P.armR.rotation.x = sick ? -.6 : wave ? -.5 : 0;
   P.legL.position.y = P.legR.position.y = sick ? -.74 : -.82;
 }
 
