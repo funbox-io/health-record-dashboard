@@ -121,8 +121,8 @@ button,select{border-radius:14px}
 }
 .hero{border-radius:22px;padding:18px 20px 16px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 14%,var(--soft)),var(--soft));border:1px solid color-mix(in srgb,var(--c) 22%,transparent);margin-bottom:12px}
 .h-ok{--c:var(--ok)}.h-warn{--c:var(--warn)}.h-danger{--c:var(--danger)}.h-wait{--c:var(--wait)}
-.hero-l{display:block;font-size:14px;font-weight:600;color:var(--muted)}.hero-w{display:block;font-size:40px;font-weight:800;letter-spacing:-.04em;line-height:1.15;margin:2px 0 14px;color:var(--c)}
-.hero.off .hero-w{font-size:28px;color:var(--muted);margin-bottom:18px}
+.hero-l{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;color:var(--muted)}.hero-c{font-style:normal;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--text)}.hero-w{display:block;font-size:40px;font-weight:800;letter-spacing:-.04em;line-height:1.15;margin:2px 0 14px;color:var(--c)}
+.hero.off .hero-w{font-size:32px;color:var(--muted);margin-bottom:16px;white-space:nowrap}
 .hero-g{position:relative;display:flex;gap:6px;height:16px}.hero-g i{flex:1;border-radius:99px;background:color-mix(in srgb,var(--line) 100%,transparent)}
 .hero-g i.s0{background:color-mix(in srgb,var(--ok) 28%,transparent)}.hero-g i.s1{background:color-mix(in srgb,var(--warn) 28%,transparent)}.hero-g i.s2{background:color-mix(in srgb,var(--danger) 28%,transparent)}
 .hero-g i.s0.on{background:var(--ok)}.hero-g i.s1.on{background:var(--warn)}.hero-g i.s2.on{background:var(--danger)}
@@ -454,8 +454,8 @@ button,select{border-radius:14px}
   function hero(label, p, P) {
     const on = P.ready && p != null, k = on ? (p >= LV_HIGH ? 2 : p >= LV_MID ? 1 : 0) : -1;
     const pos = on ? (k === 0 ? p / LV_MID : k === 1 ? 1 + (p - LV_MID) / (LV_HIGH - LV_MID) : 2 + Math.min(1, (p - LV_HIGH) / (1 - LV_HIGH))) / 3 * 100 : null;
-    const [c, w, tip] = on ? level(p) : ["wait", `기록 모으는 중 (${P.nDays}일 / ${MIN_DAYS}일)`, ""];
-    return `<div class="hero h-${c}${on ? "" : " off"}" role="img" aria-label="${esc(label)}: ${esc(w)}"><span class="hero-l">${esc(label)}</span><b class="hero-w">${esc(w)}</b>
+    const [c, w, tip] = on ? level(p) : ["wait", "기록 모으는 중", ""];
+    return `<div class="hero h-${c}${on ? "" : " off"}" role="img" aria-label="${esc(label)}: ${esc(w)}${on ? "" : ` ${P.nDays}일 / ${MIN_DAYS}일`}"><span class="hero-l">${esc(label)}${on ? "" : `<em class="hero-c">${P.nDays} / ${MIN_DAYS}일</em>`}</span><b class="hero-w">${esc(w)}</b>
 <div class="hero-g">${["낮음", "보통", "높음"].map((t, i) => `<i class="s${i}${i === k ? " on" : ""}"></i>`).join("")}${on ? `<u style="left:${Math.max(2, Math.min(98, pos)).toFixed(1)}%"></u>` : ""}</div>
 <div class="hero-t"><span>낮음</span><span>보통</span><span>높음</span></div><small class="hero-s">${esc(on ? tip : `증상 있던 날 ${P.nSick}일 / ${MIN_SICK}일 · 모이면 눈금이 움직여요`)}</small></div>`;
   }
