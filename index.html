@@ -132,6 +132,18 @@ button,select{border-radius:14px}
 .hero-s{display:block;margin-top:10px;font-size:14px;color:var(--muted)}
 @media (max-width:420px){.hero-w{font-size:34px}}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.bwrap{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.wx{margin:0 0 0 4px;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;line-height:1.4}
+.wx b{color:var(--text);font-weight:800}.wx-src{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--text)}
+.wx-note{font-size:12px}.wx-me{font:inherit;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--accent);cursor:pointer}
+.wx-me:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.banner{transition:background .6s}
+.banner.wx-sun{background:linear-gradient(120deg,color-mix(in srgb,#ffd36a 22%,var(--card)),var(--card) 55%)}
+.banner.wx-part,.banner.wx-cloud,.banner.wx-fog{background:linear-gradient(120deg,color-mix(in srgb,#9aa8bd 18%,var(--card)),var(--card) 55%)}
+.banner.wx-rain,.banner.wx-storm{background:linear-gradient(120deg,color-mix(in srgb,#6d8cf0 20%,var(--card)),var(--card) 55%)}
+.banner.wx-snow{background:linear-gradient(120deg,color-mix(in srgb,#cfe3ff 40%,var(--card)),var(--card) 55%)}
+.banner.wx-night{background:linear-gradient(120deg,color-mix(in srgb,#3a4a7a 22%,var(--card)),var(--card) 55%)}
+@media (max-width:420px){.wx{font-size:13px}}
 @media (forced-colors:active){.banner,.col,.data,.prog{backdrop-filter:none}}
 </style></head><body><main id="app"><p class="muted">불러오는 중…</p></main>
 <script>(function (g) {
@@ -585,10 +597,60 @@ button,select{border-radius:14px}
 <p class="small">증상과 관련된 칸만 보여 드려요. 그래프는 최근 30일이에요. 굵은 점이 고른 날이고, 점을 누르면 그날로 바뀌어요. 옅은 띠는 평소 범위예요(기록 ${BASE_MIN}일부터).</p>
 <div class="dv-grid">${groupView(d, list, false)}${hourly}</div></section>`;
   }
-  function banner(m) {
-    return `<div class="banner"><div class="buddy-slot" aria-hidden="true">${buddy(m, 96)}</div><p class="bubble">${esc(m.say)}</p></div>`;
+  const SEOUL = [37.57, 126.98];
+  const WX = c => c === 0 ? ["sun", "맑음"] : c === 1 ? ["sun", "대체로 맑음"] : c === 2 ? ["part", "구름 조금"] : c === 3 ? ["cloud", "흐림"]
+    : c === 45 || c === 48 ? ["fog", "안개"] : c >= 51 && c <= 57 ? ["rain", "이슬비"] : c >= 61 && c <= 67 ? ["rain", "비"] : c >= 71 && c <= 77 ? ["snow", "눈"]
+    : c >= 80 && c <= 82 ? ["rain", "소나기"] : c === 85 || c === 86 ? ["snow", "눈"] : c >= 95 ? ["storm", "뇌우"] : ["cloud", "흐림"];
+  function wxTip(w) {
+    if (w.kind === "rain" || w.kind === "storm") return "우산 챙기세요";
+    if (w.kind === "snow") return "길이 미끄러울 수 있어요";
+    if (w.temp != null && w.temp <= 0) return "많이 추워요";
+    if (w.temp != null && w.temp >= 30) return "더우니 물 자주 드세요";
+    return "";
   }
-  const state = { tab: "today", open: {}, mood: null, selDay: null, headers: [], whenH: "시각" };
+  function wxLine() {
+    const w = state.wx, can = typeof navigator !== "undefined" && navigator.geolocation;
+    const btn = can && (!w || w.src !== "gps") && !state.wxBusy ? ` <button type="button" class="wx-me" id="wxme">내 위치 날씨 보기</button>` : "";
+    if (!w) return (state.wxErr ? "날씨를 불러오지 못했어요" : "날씨 불러오는 중…") + btn;
+    const lab = w.day === false && w.kind === "sun" ? w.label.replace("맑음", "맑은 밤") : w.label, tip = wxTip(w);
+    return `<span class="wx-src">${w.src === "gps" ? "내 위치" : "서울 기준"}</span> ${esc(lab)} <b>${Math.round(w.temp)}°C</b>${tip ? ` · ${esc(tip)}` : ""}${state.wxNote ? ` <span class="wx-note">${esc(state.wxNote)}</span>` : ""}${btn}`;
+  }
+  function wxPaint() {
+    if (!app) return;
+    const el = app.querySelector("#wx"), b = app.querySelector(".banner");
+    if (el) el.innerHTML = wxLine();
+    if (b) { b.className = "banner" + (state.wx ? " wx-" + state.wx.kind + (state.wx.day === false ? " wx-night" : "") : ""); }
+    const me = app.querySelector("#wxme"); if (me) me.onclick = useGps;
+    if (state.mood) { state.mood.weather = state.wx; if (g.HealthBuddy3D) { try { g.HealthBuddy3D.mount(app.querySelector(".buddy-slot"), state.mood); } catch (e) {  } } }
+  }
+  function getWx(lat, lon, src) {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(1)}&longitude=${lon.toFixed(1)}&current=temperature_2m,weather_code,is_day&timezone=auto`;
+    return fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => {
+      const c = j && j.current; if (!c || c.weather_code == null) throw new Error("no data");
+      const [kind, label] = WX(+c.weather_code);
+      state.wx = { kind, label, temp: c.temperature_2m, day: c.is_day !== 0, src, at: Date.now() }; state.wxErr = false; wxPaint();
+    });
+  }
+  function seoulWx() { return getWx(SEOUL[0], SEOUL[1], "seoul").catch(() => { if (!state.wx) { state.wxErr = true; wxPaint(); } }); }
+  function useGps() {
+    if (!navigator.geolocation) return;
+    state.wxBusy = true; state.wxNote = ""; wxPaint();
+    navigator.geolocation.getCurrentPosition(pos => {
+      state.wxBusy = false; state.gps = true;
+      const la = Math.round(pos.coords.latitude * 10) / 10, lo = Math.round(pos.coords.longitude * 10) / 10;
+      getWx(la, lo, "gps").catch(() => { state.wxNote = "내 위치 날씨를 못 불러와 서울 기준이에요"; wxPaint(); });
+    }, () => { state.wxBusy = false; state.gps = false; state.wxNote = "위치를 쓸 수 없어 서울 기준이에요"; wxPaint(); },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 1800000 });
+  }
+  function wxTick() {
+    if (state.wx && Date.now() - state.wx.at < 1800000) return;
+    if (state.gps) useGps(); else seoulWx();
+  }
+  function banner(m) {
+    const k = state.wx ? " wx-" + state.wx.kind + (state.wx.day === false ? " wx-night" : "") : "";
+    return `<div class="banner${k}"><div class="buddy-slot" aria-hidden="true">${buddy(m, 96)}</div><div class="bwrap"><p class="bubble">${esc(m.say)}</p><p class="wx" id="wx" aria-live="polite">${wxLine()}</p></div></div>`;
+  }
+  const state = { tab: "today", open: {}, mood: null, selDay: null, headers: [], whenH: "시각", wx: null, wxErr: false, wxNote: "", wxBusy: false, gps: false };
   const TABS = [["past", "과거"], ["today", "오늘"], ["tomorrow", "내일"], ["data", "모든 기록"]];
   function setTab(t) { state.tab = t; if (!app) return; app.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t ? "true" : "false")); app.querySelectorAll(".col,.data").forEach(s => s.classList.toggle("on", s.id === t)); }
   let last = null;
@@ -597,14 +659,14 @@ button,select{border-radius:14px}
     const B = build(rows), list = B.list, today = todayKST();
     state.headers = B.H; state.whenH = B.idx.when >= 0 ? B.H[B.idx.when] : B.H[0];
     const P = predict(list, today), RP = replay(list);
-    const rec = list.find(d => d.day === today), m = mood(rec || null, P); state.mood = m;
+    const rec = list.find(d => d.day === today), m = mood(rec || null, P); m.weather = state.wx; state.mood = m;
     app.innerHTML = `<header class="top"><div><h1>건강 기록</h1><p class="muted">${esc(nowKST())} 불러옴 · 5분마다 새로 읽어요</p></div><button id="rf" type="button">새로고침</button></header>
 ${banner(m)}
 <nav class="tabs" role="tablist" aria-label="보기 선택">${TABS.map(([k, v]) => `<button type="button" role="tab" data-t="${k}">${v}</button>`).join("")}</nav>
 <div class="cols">${pastSec(list, today, P, RP)}${todaySec(list, today, P)}${tomorrowSec(list, today, P, RP)}</div>
 <p class="sos"><b>바로 119</b> 발작 5분 이상 · 깨어나지 않고 연달아 · 숨쉬기 힘듦 · 머리를 다침 · 한쪽 마비나 말이 어눌함 · 물속 · 처음 겪는 증상</p>
 ${dataSec(list)}
-<footer>진단이 아니라 담당 선생님과 상의할 참고 자료예요. 평소보다 잦아지거나 강해지면 병원에 먼저 연락해 보세요.<br>구글 시트 "시간별 기록" 탭(2026-12-22부터)만 읽어요. 기록한 사람의 동의로 공개한 실제 기록이에요. © FUNBOX STUDIO</footer>`;
+<footer>진단이 아니라 담당 선생님과 상의할 참고 자료예요. 평소보다 잦아지거나 강해지면 병원에 먼저 연락해 보세요.<br>구글 시트 "시간별 기록" 탭(2026-12-22부터)만 읽어요. 날씨는 Open-Meteo에서 받고, 내 위치는 누른 기기에서 대략적으로만 쓰고 저장하지 않아요. 기록한 사람의 동의로 공개한 실제 기록이에요. © FUNBOX STUDIO</footer>`;
     app.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { setTab(b.dataset.t); history.replaceState(null, "", "#" + b.dataset.t); });
     app.querySelectorAll("details.cmore").forEach(el => el.ontoggle = () => { state.open[el.dataset.k] = el.open; });
     const sel = document.getElementById("dsel"), days = list.map(d => d.day);
@@ -613,6 +675,7 @@ ${dataSec(list)}
     const pv = document.getElementById("dprev"), nx = document.getElementById("dnext"); if (pv) pv.onclick = mv(-1); if (nx) nx.onclick = mv(1);
     app.querySelectorAll(".sp-pt").forEach(el => { const go = () => { state.selDay = el.dataset.day; render(); }; el.onclick = go; el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
     const rf = document.getElementById("rf"); if (rf) rf.onclick = load;
+    const me = document.getElementById("wxme"); if (me) me.onclick = useGps;
     setTab(state.tab);
     if (g.HealthBuddy3D && state.mood) { try { g.HealthBuddy3D.mount(app.querySelector(".buddy-slot"), state.mood); } catch (e) {  } }
   }
@@ -625,53 +688,104 @@ ${dataSec(list)}
       .finally(() => { busy = false; });
   }
   g.HealthDash = { parseCSV, build, predict, replay, parseWhen, mood, render, state };
-  if (app) { const h = (location.hash || "").slice(1); if (["past", "today", "tomorrow", "data"].includes(h)) state.tab = h; load(); setInterval(load, 300000); }
+  if (app) { const h = (location.hash || "").slice(1); if (["past", "today", "tomorrow", "data"].includes(h)) state.tab = h; load(); setInterval(load, 300000);
+    wxTick(); setInterval(wxTick, 600000);
+    try { if (navigator.permissions && navigator.geolocation) navigator.permissions.query({ name: "geolocation" }).then(p => { if (p.state === "granted") useGps(); }).catch(() => {}); } catch (e) {  } }
 })(typeof window !== "undefined" ? window : globalThis);</script><script type="module">import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const SIZE = 120;
 let R = null;
-function buildChar(kind) {
+const FACE_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const FACE_FS = `
+precision highp float;
+varying vec2 vUv;
+uniform vec2 uSize, uLook;
+uniform float uOpen, uHappy, uLid, uTilt, uMouth, uMouthW, uMouthO, uBlush, uGlow, uWink;
+uniform vec3 uCol;
+float seg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
+float eye(vec2 p, float side, float open){
+  float d = seg(p, vec2(0.0, -0.034), vec2(0.0, 0.034)) - 0.046;
+  float xi = -side * p.x, c = 1.0 - open;
+  float yt = 0.082 - c * 0.088 - uLid * 0.05 + uTilt * 0.55 * xi - uTilt * 0.012;
+  float yb = -0.082 + c * 0.055;
+  d = max(d, max(p.y - yt, yb - p.y));
+  vec2 q = p - vec2(0.0, -0.028);
+  float rA = 0.056, tA = 0.017;
+  float dA = q.y > 0.0 ? abs(length(q) - rA) - tA : min(length(q - vec2(rA, 0.0)), length(q + vec2(rA, 0.0))) - tA;
+  return mix(d, dA, uHappy);
+}
+void main(){
+  vec2 p = (vUv - 0.5) * uSize;
+  vec2 lk = uLook * vec2(0.06, 0.035);
+  float oL = uOpen * (1.0 - uWink), oR = uOpen;
+  float dl = eye(p - vec2(-0.19, 0.05) - lk, -1.0, oL);
+  float dr = eye(p - vec2(0.19, 0.05) - lk, 1.0, oR);
+  float w = uMouthW, my = -0.095 + lk.y * 0.5, a = uMouth * 0.034 / (w * w), b = my - uMouth * 0.034;
+  vec2 pm = p - vec2(lk.x * 0.6, 0.0);
+  float xc = clamp(pm.x, -w, w), fy = a * xc * xc + b, sl = 2.0 * a * xc;
+  float dm = length(vec2(pm.x - xc, (pm.y - fy) / sqrt(1.0 + sl * sl))) - 0.015;
+  vec2 rad = vec2(0.028 + 0.05 * uMouthO, 0.018 + 0.078 * uMouthO);
+  vec2 qe = (pm - vec2(0.0, my - 0.02 * uMouthO)) / rad;
+  float de = (length(qe) - 1.0) * min(rad.x, rad.y);
+  dm = mix(dm, de, smoothstep(0.0, 0.25, uMouthO));
+  float d = min(min(dl, dr), dm);
+  float core = smoothstep(0.006, -0.003, d);
+  float halo = exp(-max(d, 0.0) * 55.0) * 0.38 * uGlow;
+  vec2 bc = vec2(abs(p.x) - 0.29, p.y + 0.06);
+  float blush = uBlush * 0.85 * smoothstep(0.065, 0.0, length(bc * vec2(1.0, 1.5)));
+  vec3 col = mix(uCol, vec3(0.88, 1.0, 1.0), core * 0.55);
+  float al = max(core, halo);
+  col = mix(vec3(1.0, 0.45, 0.58), col, al / max(al + blush, 0.0001));
+  gl_FragColor = vec4(col, clamp(al + blush, 0.0, 1.0));
+}`;
+function buildChar() {
   const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .6, metalness: 0 }, o || {}));
   const sph = (r, m, seg) => new THREE.Mesh(new THREE.SphereGeometry(r, seg || 20, Math.round((seg || 20) * .75)), m);
   const root = new THREE.Group(), headG = new THREE.Group(); headG.position.y = .05; root.add(headG);
-  const heartM = M(0xef7a86);
-  const arcGeo = (arc, r) => new THREE.TorusGeometry(r || .1, .022, 8, 18, arc);
-  function face(ink, z, y, sep, eyeR, opt) {
-    opt = opt || {};
-    const eye = (x) => { const g = new THREE.Group(); g.position.set(x, y, z);
-      const e = opt.eyeGeo ? new THREE.Mesh(opt.eyeGeo, ink) : sph(eyeR, ink, 14); if (!opt.eyeGeo) e.scale.z = .5; g.add(e);
-      if (!opt.noShine) { const hl = sph(eyeR * .3, M(0xffffff, { roughness: .3 }), 8); hl.position.set(eyeR * .3, eyeR * .38, eyeR * .4); g.add(hl); }
-      headG.add(g); return g; };
-    const my = y - (opt.mouthDrop || .14), mz = z + .02;
-    const smile = new THREE.Mesh(arcGeo(Math.PI * .8, opt.mr), ink); smile.rotation.z = -Math.PI / 2 - Math.PI * .4; smile.position.set(0, my, mz);
-    const small = new THREE.Mesh(arcGeo(Math.PI * .5, opt.mr), ink); small.rotation.z = -Math.PI / 2 - Math.PI * .25; small.position.set(0, my, mz);
-    const flat = new THREE.Mesh(new THREE.CapsuleGeometry(.02, .12, 4, 8), ink); flat.rotation.z = Math.PI / 2; flat.position.set(0, my - .06, mz);
-    const frown = new THREE.Mesh(arcGeo(Math.PI * .45, opt.mr), ink); frown.rotation.z = Math.PI / 2 - Math.PI * .225; frown.position.set(0, my - .14, mz);
-    const yawn = sph(.06, ink, 12); yawn.scale.set(1, 1.2, .4); yawn.position.set(0, my - .07, mz);
-    headG.add(smile, small, flat, frown, yawn);
-    return { eyeL: eye(-sep), eyeR: eye(sep), smile, small, flat, frown, yawn };
-  }
-  const limb = (parent, x, y, mesh, off) => { const p = new THREE.Group(); p.position.set(x, y, 0); mesh.position.copy(off); p.add(mesh); parent.add(p); return p; };
-  const heart = new THREE.Group(); { const h1 = sph(.085, heartM, 14), h2 = sph(.085, heartM, 14); h1.position.x = -.06; h2.position.x = .06;
+  const shell = M(0xeef1f6, { roughness: .35, metalness: .1 }), trim = M(0x7aa7d9, { roughness: .4 }), screen = M(0x1f2a3a, { roughness: .25 });
+  const antM = M(0xffd25e, { emissive: 0xffb020, emissiveIntensity: 0 });
+  const head = new THREE.Mesh(new THREE.CapsuleGeometry(.42, .36, 8, 24), shell); head.rotation.z = Math.PI / 2; head.scale.set(1, 1, .9); head.position.y = .42; headG.add(head);
+  const scr = new THREE.Mesh(new THREE.CapsuleGeometry(.27, .3, 6, 20), screen); scr.rotation.z = Math.PI / 2; scr.scale.set(1, 1, .3); scr.position.set(0, .42, .34); headG.add(scr);
+  const earG = new THREE.CylinderGeometry(.11, .11, .1, 18); [-1, 1].forEach(s => { const e = new THREE.Mesh(earG, trim); e.rotation.z = Math.PI / 2; e.position.set(s * .63, .42, 0); headG.add(e); });
+  const FW = .76, FH = .46, fg = new THREE.PlaneGeometry(FW, FH, 16, 4), pos = fg.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i); pos.setZ(i, -0.03 * (x / (FW / 2)) * (x / (FW / 2))); }
+  const U = { uSize: { value: new THREE.Vector2(FW, FH) }, uLook: { value: new THREE.Vector2() }, uOpen: { value: 1 }, uHappy: { value: 0 }, uLid: { value: 0 }, uTilt: { value: 0 },
+    uMouth: { value: .3 }, uMouthW: { value: .075 }, uMouthO: { value: 0 }, uBlush: { value: .3 }, uGlow: { value: 1 }, uWink: { value: 0 }, uCol: { value: new THREE.Color(0x7ff0ff) } };
+  const faceM = new THREE.ShaderMaterial({ uniforms: U, vertexShader: FACE_VS, fragmentShader: FACE_FS, transparent: true, depthWrite: false, toneMapped: false });
+  const faceP = new THREE.Mesh(fg, faceM); faceP.position.set(0, .42, .438); faceP.renderOrder = 2; headG.add(faceP);
+  const ant = new THREE.Group(); ant.position.y = .78; headG.add(ant);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, .2, 8), trim); stem.position.y = .1; const ball = sph(.07, antM, 14); ball.position.y = .23; ant.add(stem, ball);
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(.26, .2, 6, 16), shell); body.position.y = -.42; root.add(body);
+  const belly = sph(.1, trim, 14); belly.scale.z = .35; belly.position.set(0, -.38, .26); root.add(belly);
+  const limb = (x, y, off) => { const p = new THREE.Group(); p.position.set(x, y, 0); const m = sph(.09, trim, 12); m.position.copy(off); p.add(m); root.add(p); return p; };
+  const armL = limb(-.28, -.28, new THREE.Vector3(-.1, -.12, 0)), armR = limb(.28, -.28, new THREE.Vector3(.1, -.12, 0));
+  const legG = new THREE.CylinderGeometry(.09, .11, .16, 14), legL = new THREE.Mesh(legG, trim), legR = new THREE.Mesh(legG, trim); legL.position.set(-.13, -.8, 0); legR.position.set(.13, -.8, 0); root.add(legL, legR);
+  const heartM = M(0xef7a86, { emissive: 0xef5a70, emissiveIntensity: .15 }), heart = new THREE.Group();
+  { const h1 = sph(.085, heartM, 14), h2 = sph(.085, heartM, 14); h1.position.x = -.06; h2.position.x = .06;
     const hc = new THREE.Mesh(new THREE.ConeGeometry(.12, .17, 16), heartM); hc.rotation.z = Math.PI; hc.position.y = -.09; heart.add(h1, h2, hc); heart.position.set(0, -.36, .36); root.add(heart); }
-  const sprout = new THREE.Group(); headG.add(sprout);
-  let P;
-  {
-    const shell = M(0xeef1f6, { roughness: .35, metalness: .1 }), trim = M(0x7aa7d9, { roughness: .4 }), screen = M(0x1f2a3a, { roughness: .25 });
-    const glow = M(0x7ff0ff, { emissive: 0x5fe0ff, emissiveIntensity: .9, roughness: .3 });
-    const antM = M(0xffd25e, { emissive: 0xffb020, emissiveIntensity: 0 });
-    const head = new THREE.Mesh(new THREE.CapsuleGeometry(.42, .36, 8, 24), shell); head.rotation.z = Math.PI / 2; head.scale.set(1, 1, .9); head.position.y = .42; headG.add(head);
-    const scr = new THREE.Mesh(new THREE.CapsuleGeometry(.27, .3, 6, 20), screen); scr.rotation.z = Math.PI / 2; scr.scale.set(1, 1, .3); scr.position.set(0, .42, .34); headG.add(scr);
-    const earG = new THREE.CylinderGeometry(.11, .11, .1, 18); [-1, 1].forEach(s => { const e = new THREE.Mesh(earG, trim); e.rotation.z = Math.PI / 2; e.position.set(s * .63, .42, 0); headG.add(e); });
-    const F = face(glow, .44, .47, .19, .07, { noShine: true, eyeGeo: new THREE.CapsuleGeometry(.045, .07, 4, 10), mouthDrop: .15, mr: .08 });
-    sprout.position.y = .86; const stem = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, .2, 8), trim); stem.position.y = .08; const ball = sph(.07, antM, 14); ball.position.y = .21; sprout.add(stem, ball);
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(.26, .2, 6, 16), shell); body.position.y = -.42; root.add(body);
-    const belly = sph(.1, trim, 14); belly.scale.z = .35; belly.position.set(0, -.38, .26); root.add(belly);
-    const armL = limb(root, -.28, -.28, sph(.09, trim, 12), new THREE.Vector3(-.1, -.12, 0)), armR = limb(root, .28, -.28, sph(.09, trim, 12), new THREE.Vector3(.1, -.12, 0));
-    const legG = new THREE.CylinderGeometry(.09, .11, .16, 14), legL = new THREE.Mesh(legG, trim), legR = new THREE.Mesh(legG, trim); legL.position.set(-.13, -.8, 0); legR.position.set(.13, -.8, 0); root.add(legL, legR);
-    const chk = M(0xff8fa3, { emissive: 0xff6f8a, emissiveIntensity: .5 }); [-1, 1].forEach(s => { const c = sph(.035, chk, 10); c.scale.z = .3; c.position.set(s * .34, .33, .43); headG.add(c); });
-    P = Object.assign({ body, armL, armR, legL, legR, leafM: antM, glowBase: .15 }, F);
-  }
-  return Object.assign(P, { root, headG, sprout, heart });
+  const scarfM = M(0xe2605a, { roughness: .8 }), scarf = new THREE.Group();
+  { const ring = new THREE.Mesh(new THREE.TorusGeometry(.2, .055, 10, 26), scarfM); ring.rotation.x = Math.PI / 2; ring.scale.set(1.05, 1, 1); ring.position.y = -.2;
+    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(.045, .14, 4, 8), scarfM); tail.position.set(.12, -.32, .2); tail.rotation.z = .25; scarf.add(ring, tail); root.add(scarf); scarf.visible = false; }
+  const umbM = M(0x6d8cf0, { roughness: .5, side: THREE.DoubleSide }), umb = new THREE.Group();
+  { const can = new THREE.Mesh(new THREE.ConeGeometry(.42, .2, 18, 1, true), umbM); can.position.set(0, 1.4, 0);
+    const tip = sph(.03, trim, 8); tip.position.set(0, 1.52, 0); const sh = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, 1.42, 6), M(0x5b6472)); sh.position.y = .7;
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(.05, .016, 6, 12, Math.PI), M(0x5b6472)); hook.rotation.z = Math.PI; hook.position.set(-.05, 0, 0);
+    umb.add(can, tip, sh, hook); umb.position.set(.46, -.4, .05); umb.rotation.z = -.1; root.add(umb); umb.visible = false; }
+  return { root, headG, ant, ball, body, armL, armR, legL, legR, heart, scarf, umb, U, antM };
+}
+function weatherFx(scene) {
+  const g = new THREE.Group(); scene.add(g);
+  const sun = new THREE.Group(), sunM = new THREE.MeshBasicMaterial({ color: 0xffc94a, toneMapped: false });
+  { const core = new THREE.Mesh(new THREE.CircleGeometry(.22, 28), sunM); sun.add(core);
+    for (let i = 0; i < 8; i++) { const r = new THREE.Mesh(new THREE.PlaneGeometry(.05, .12), sunM); const a = i / 8 * Math.PI * 2; r.position.set(Math.cos(a) * .32, Math.sin(a) * .32, 0); r.rotation.z = a - Math.PI / 2; sun.add(r); }
+    sun.position.set(-.78, 1.05, -.6); g.add(sun); }
+  const moon = new THREE.Mesh(new THREE.CircleGeometry(.18, 28), new THREE.MeshBasicMaterial({ color: 0xfff1b8, toneMapped: false })); moon.position.set(-.78, 1.05, -.6); g.add(moon);
+  const cloudM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9 }), cloud = new THREE.Group();
+  [[0, 0, .2], [.22, -.03, .16], [-.22, -.04, .15], [.08, .1, .15]].forEach(([x, y, r]) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), cloudM); s.position.set(x, y, 0); s.scale.z = .6; cloud.add(s); });
+  cloud.position.set(.7, 1.08, -.4); g.add(cloud);
+  const N = 26, drops = [], dropG = new THREE.CapsuleGeometry(.012, .07, 2, 4), dropM = new THREE.MeshBasicMaterial({ color: 0x7fb2ff, transparent: true, opacity: .85 }),
+    snowG = new THREE.SphereGeometry(.03, 8, 6), snowM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  for (let i = 0; i < N; i++) { const m = new THREE.Mesh(dropG, dropM); m.userData = { x: (Math.random() - .5) * 2.4, y: Math.random() * 2.6 - .9, z: (i % 4 === 0 ? .6 : -.5), s: .7 + Math.random() * .6 }; g.add(m); drops.push(m); }
+  return { g, sun, moon, cloud, cloudM, drops, dropG, dropM, snowG, snowM, kind: null };
 }
 function make() {
   const canvas = document.createElement("canvas");
@@ -683,50 +797,138 @@ function make() {
   canvas.className = "buddy3d"; canvas.setAttribute("aria-hidden", "true");
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 20); cam.position.set(0, 0.45, 5.1); cam.lookAt(0, 0.22, 0);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9c7bb, 1.6));
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xd9c7bb, 1.6); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(1.5, 2.5, 3); scene.add(sun);
-  const parts = buildChar("robot"); scene.add(parts.root);
+  const parts = buildChar(); scene.add(parts.root);
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(.42, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .1 })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = -.94; scene.add(shadow); parts.shadow = shadow;
-  return { renderer, scene, cam, canvas, parts, mood: null, slot: null, visible: true, raf: 0, t0: performance.now() };
+  const fx = weatherFx(scene);
+  return { renderer, scene, cam, canvas, parts, fx, hemi, light: sun, mood: null, slot: null, visible: true, raf: 0, last: 0, t: 0, S: null, A: null, wx: {} };
 }
-const reduce = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const ease = (a, b, k) => a + (b - a) * k;
-function pose(t) {
-  const P = R.parts, m = R.mood || {}, still = reduce();
-  const wait = m.face === "wait", sick = !!m.heart, sleepy = !!m.sleepy, c = m.cond;
-  const energy = sick ? .15 : wait ? .45 : c == null ? .5 : c >= 4 ? 1 : c === 3 ? .6 : .3;
-  const sp = still ? 0 : t;
-  const speed = .9 + energy * 1.6, hop = sick ? 0 : Math.max(0, Math.sin(sp * speed * Math.PI)) * .12 * energy;
-  const breathe = Math.sin(sp * (sleepy || sick ? 1.4 : 2.2)) * .015;
-  P.root.position.y = (sick ? -.08 : 0) + hop;
-  P.root.scale.set(1 + breathe, 1 - breathe + (hop > .01 ? .02 : 0), 1 + breathe);
-  P.shadow.scale.setScalar(1 - hop * 1.5);
-  P.root.rotation.z = Math.sin(sp * speed * .5) * .05 * energy;
-  P.headG.rotation.y = wait ? Math.sin(sp * .7) * .45 : m.care ? 0 : Math.sin(sp * .5) * .12;
-  P.headG.rotation.x = sleepy ? .14 + Math.sin(sp * .8) * .03 : sick ? .08 : 0;
-  P.headG.rotation.z = sleepy ? Math.sin(sp * .6) * .08 : 0;
-  const blink = still ? 1 : (sp % 3.7 < .12 ? .12 : 1);
-  const open = sick ? .28 : sleepy ? .38 : 1;
-  P.eyeL.scale.y = P.eyeR.scale.y = Math.min(open, blink);
-  const yawning = sleepy && !still && (sp % 7) > 5.6;
-  const mv = m.mouth == null ? .3 : m.mouth;
-  P.yawn.visible = yawning;
-  P.smile.visible = !yawning && mv >= .8; P.small.visible = !yawning && mv >= .2 && mv < .8;
-  P.flat.visible = !yawning && mv > -.2 && mv < .2; P.frown.visible = !yawning && mv <= -.2;
-  const up = m.med === true;
-  P.sprout.rotation.z = ease(P.sprout.rotation.z, up ? Math.sin(sp * 1.6) * .08 : .7, .1);
-  P.leafM.emissiveIntensity = up ? (still ? .25 : .2 + .2 * (Math.sin(sp * 2) * .5 + .5)) : 0;
-  P.heart.visible = sick;
-  const wave = up && !sick && !still && (sp % 6) < 1.4;
-  P.armL.rotation.z = sick ? -.9 : -.15 + Math.sin(sp * speed) * .08 * energy;
-  P.armR.rotation.z = sick ? .9 : wave ? 1.9 + Math.sin(sp * 10) * .3 : .15 - Math.sin(sp * speed) * .08 * energy;
-  P.armL.rotation.x = sick ? -.6 : 0; P.armR.rotation.x = sick ? -.6 : wave ? -.5 : 0;
-  P.legL.position.y = P.legR.position.y = sick ? -.74 : -.82;
+const reduce = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const bell = (u) => u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 2;
+const easeIO = (u) => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+function targets(m) {
+  const c = m.cond, sick = !!m.heart, wait = m.face === "wait", sleepy = !!m.sleepy, care = !!m.care && !sick;
+  const T = { open: 1, happy: 0, lid: 0, tilt: 0, mouth: .35, mw: .075, mo: 0, blush: .25, energy: .55, sink: 0, hug: 0, glow: 1, lookY: 0, name: "calm" };
+  if (wait) Object.assign(T, { mouth: .12, mw: .05, energy: .45, name: "wait" });
+  else if (sick) Object.assign(T, { open: .9, happy: .85, mouth: .3, mw: .06, blush: .7, energy: .12, sink: 1, hug: 1, glow: .8, name: "rest" });
+  else {
+    if (c != null && c >= 4) Object.assign(T, { mouth: 1.25, mw: .09, blush: .8, energy: 1, name: "happy" });
+    else if (c != null && c <= 2) Object.assign(T, { mouth: -.2, mw: .06, lid: .35, tilt: .14, energy: .28, lookY: -.4, name: "low" });
+    if (sleepy) Object.assign(T, { open: .55, lid: Math.max(T.lid, .45), mouth: Math.min(T.mouth, .1), energy: Math.min(T.energy, .35), name: T.name === "happy" ? "happyTired" : "tired" });
+    if (care) Object.assign(T, { tilt: .3, lid: Math.max(T.lid, .2), mouth: Math.min(T.mouth, .15), energy: Math.min(T.energy, .4), name: "care" });
+  }
+  T.med = m.med === true; T.sleepy = sleepy && !sick && !wait; T.sick = sick; T.wait = wait;
+  return T;
 }
-function frame() {
+function gestureList(T) {
+  if (T.sick) return ["breathe", "nod"];
+  if (T.wait) return ["look", "look", "peek", "tilt"];
+  const g = ["look", "tilt", "nod"];
+  if (T.name === "happy" || T.name === "happyTired") g.push("bounce", "wave", "smile");
+  else if (T.med) g.push("wave");
+  if (T.sleepy) g.push("yawn", "yawn", "stretch");
+  if (T.name === "low" || T.name === "care") g.push("sigh");
+  return g;
+}
+const DUR = { look: 2.6, peek: 2.2, tilt: 2, nod: 1.2, bounce: 1.3, wave: 1.8, smile: 1.6, yawn: 2.4, stretch: 2.4, sigh: 2, breathe: 3, hello: 1.8 };
+const FACE_KEYS = ["open", "happy", "lid", "tilt", "mouth", "mw", "mo", "blush", "energy", "sink", "hug", "glow", "lookY"];
+function step(dt) {
+  const P = R.parts, m = R.mood || {}, T = targets(m), still = reduce(), U = P.U;
+  if (!R.S) R.S = Object.assign({}, T, { lookX: 0, lookYv: 0, armL: -.15, armR: .15, armLx: 0, armRx: 0, headY: 0, headX: 0, headZ: 0, antA: 0, antV: 0, pop: still ? 1 : 0 });
+  const S = R.S, k = still ? 1 : 1 - Math.exp(-dt * 4);
+  FACE_KEYS.forEach(n => { S[n] += (T[n] - S[n]) * k; });
+  const t = R.t;
+  if (!R.A) R.A = { blinkAt: t + rnd(1.5, 3.5), blink2: false, gest: null, gAt: t + (still ? 1e9 : 1.2), gaze: [0, 0], gazeAt: t + 1, hello: !T.sick && !still };
+  const A = R.A;
+  let blink = 1;
+  if (!still) {
+    if (t >= A.blinkAt) { const u = (t - A.blinkAt) / .16; if (u >= 1) { if (!A.blink2 && Math.random() < .22) { A.blink2 = true; A.blinkAt = t + .08; } else { A.blink2 = false; A.blinkAt = t + rnd(T.sleepy ? 1.8 : 2.6, T.sleepy ? 3.5 : 5.5); } } else blink = 1 - bell(u) * .95; }
+    if (t >= A.gazeAt) { A.gaze = [rnd(-.5, .5), rnd(-.3, .3)]; A.gazeAt = t + rnd(1, 2.6); }
+  }
+  if (A.hello) { A.gest = { n: "hello", t0: t, side: 1 }; A.hello = false; }
+  if (!still && !A.gest && t >= A.gAt) { const L = gestureList(T); A.gest = { n: L[Math.floor(Math.random() * L.length)], t0: t, side: Math.random() < .5 ? -1 : 1 }; }
+  let g = A.gest, gu = 0;
+  if (g) { gu = (t - g.t0) / DUR[g.n]; if (gu >= 1) { A.gest = null; g = null; A.gAt = t + rnd(T.energy > .7 ? 2.5 : 3.5, T.energy > .7 ? 5.5 : 8); } }
+  const on = (n) => g && g.n === n ? gu : -1;
+  const E = S.energy, sp = still ? 0 : t;
+  const speed = .8 + E * 1.4, breathe = Math.sin(sp * (T.sleepy || T.sick ? 1.3 : 2.1)) * (T.sick ? .022 : .014) * (1 + bell(Math.max(0, on("breathe"))) * .8);
+  let hop = T.sick ? 0 : Math.max(0, Math.sin(sp * speed * Math.PI)) * .07 * Math.max(0, E - .3);
+  let ul = on("bounce"); if (ul >= 0) hop += Math.abs(Math.sin(ul * Math.PI * 2)) * .14 * Math.sqrt(bell(ul));
+  S.pop = Math.min(1, S.pop + dt * 2.2); const ep = easeIO(S.pop), popS = still ? 1 : 1 + Math.sin(ep * Math.PI) * .08 - (1 - ep) * .25;
+  P.root.position.y = -.08 * S.sink + hop;
+  P.root.scale.set(popS * (1 + breathe), popS * (1 - breathe + (hop > .02 ? .025 : 0)), popS * (1 + breathe));
+  P.shadow.scale.setScalar(1 - hop * 1.6);
+  P.root.rotation.z = Math.sin(sp * speed * .5) * .04 * E;
+  let hY = Math.sin(sp * .45) * .08 * (1 - S.sink), hX = (T.sleepy ? .12 : 0) + S.sink * .1 - S.lookY * .06, hZ = 0;
+  let lx = A.gaze[0], ly = A.gaze[1] + S.lookY;
+  ul = on("look"); if (ul >= 0) { const v = Math.sin(ul * Math.PI * 2) * Math.sqrt(bell(ul)); hY += v * .55; lx += v * 1.2; }
+  ul = on("peek"); if (ul >= 0) { const v = bell(ul); hY += g.side * v * .45; hX -= v * .18; lx += g.side * v; ly += v * .8; }
+  ul = on("tilt"); if (ul >= 0) { hZ += g.side * bell(ul) * .28; ly += bell(ul) * .4; }
+  ul = on("nod"); if (ul >= 0) hX += Math.sin(ul * Math.PI * 2) * .14 * Math.sqrt(bell(ul));
+  ul = on("sigh"); if (ul >= 0) { hX += bell(ul) * .16; ly -= bell(ul) * .6; }
+  ul = on("yawn"); if (ul >= 0) hX -= bell(ul) * .2;
+  if (T.sleepy) hZ += Math.sin(sp * .6) * .06;
+  const kh = still ? 1 : 1 - Math.exp(-dt * 7), kl = still ? 1 : 1 - Math.exp(-dt * 12);
+  const pY = S.headY; S.headY += (hY - S.headY) * kh; S.headX += (hX - S.headX) * kh; S.headZ += (hZ - S.headZ) * kh;
+  S.lookX += (clamp(lx, -1, 1) - S.lookX) * kl; S.lookYv += (clamp(ly, -1, 1) - S.lookYv) * kl;
+  P.headG.rotation.set(S.headX, S.headY, S.headZ);
+  if (!still && dt > 0) { const vel = (S.headY - pY) / dt; S.antV += (-60 * S.antA - 7 * S.antV - vel * 6) * dt; S.antA += S.antV * dt; }
+  P.ant.rotation.z = clamp(S.antA, -.6, .6) + (T.med ? 0 : .5); P.ant.rotation.x = T.sleepy ? .2 : 0;
+  P.antM.emissiveIntensity = T.med ? (still ? .3 : .25 + .25 * (Math.sin(sp * 2) * .5 + .5)) : T.wait && !still ? (Math.sin(sp * 3) > .6 ? .35 : 0) : 0;
+  let mouth = S.mouth, mo = S.mo, open = S.open, happy = S.happy, wink = 0;
+  ul = on("smile"); if (ul >= 0) { happy = Math.max(happy, bell(ul)); mouth = Math.max(mouth, 1); }
+  ul = on("hello"); if (ul >= 0) { happy = Math.max(happy, bell(ul) * .9); mouth = Math.max(mouth, .9); }
+  ul = on("yawn"); if (ul >= 0) { const v = bell(ul); mo = Math.max(mo, v); open = Math.min(open, 1 - v * .8); }
+  ul = on("stretch"); if (ul >= 0) { const v = bell(ul); mo = Math.max(mo, v * .6); open = Math.min(open, 1 - v * .7); }
+  ul = on("wave"); if (ul >= 0 && T.name === "happy") wink = bell(clamp((ul - .3) / .4, 0, 1));
+  if (T.wait) mo = Math.max(mo, .12 + (still ? 0 : .05 * Math.sin(sp * 1.5)));
+  U.uOpen.value = clamp(open * blink, 0, 1); U.uHappy.value = happy; U.uLid.value = S.lid; U.uTilt.value = S.tilt;
+  U.uMouth.value = mouth; U.uMouthW.value = S.mw; U.uMouthO.value = mo; U.uBlush.value = S.blush; U.uGlow.value = S.glow; U.uWink.value = wink;
+  U.uLook.value.set(S.lookX, S.lookYv);
+  let aL = -.15 + Math.sin(sp * speed) * .07 * E, aR = .15 - Math.sin(sp * speed) * .07 * E, aLx = 0, aRx = 0;
+  ul = Math.max(on("wave"), on("hello")); if (ul >= 0) { const v = clamp(Math.sqrt(bell(clamp(ul * 1.25, 0, 1))) * (ul < .8 ? 1 : 1 - (ul - .8) * 5), 0, 1); aR = .15 + (1.75 + Math.sin(t * 11) * .3) * v; aRx = -.5 * v; }
+  ul = on("stretch"); if (ul >= 0) { const v = bell(ul); aL -= 2.4 * v; aR += 2.4 * v; }
+  ul = on("bounce"); if (ul >= 0) { const v = bell(ul); aL -= .7 * v; aR += .7 * v; }
+  ul = on("yawn"); if (ul >= 0) { const v = bell(ul); aR += 1.6 * v; aRx -= .9 * v; }
+  if (R.wx.umb) { aR = .55; aRx = -.15; }
+  aL = aL * (1 - S.hug) - .9 * S.hug; aR = aR * (1 - S.hug) + .9 * S.hug; aLx = aLx * (1 - S.hug) - .6 * S.hug; aRx = aRx * (1 - S.hug) - .6 * S.hug;
+  const ka = still ? 1 : 1 - Math.exp(-dt * 9);
+  S.armL += (aL - S.armL) * ka; S.armR += (aR - S.armR) * ka; S.armLx += (aLx - S.armLx) * ka; S.armRx += (aRx - S.armRx) * ka;
+  P.armL.rotation.set(S.armLx, 0, S.armL); P.armR.rotation.set(S.armRx, 0, S.armR);
+  P.heart.visible = S.hug > .5; P.heart.scale.setScalar(clamp((S.hug - .5) * 2, 0, 1) * (1 + Math.sin(sp * 1.3) * .04));
+  P.legL.position.y = P.legR.position.y = -.82 + .08 * S.sink;
+  weatherStep(dt, sp, still);
+}
+function weatherStep(dt, sp, still) {
+  const w = (R.mood || {}).weather || null, F = R.fx, P = R.parts;
+  const kind = w ? w.kind : null, day = !w || w.day !== false;
+  R.wx = { umb: kind === "rain" || kind === "storm" };
+  F.sun.visible = (kind === "sun" || kind === "part") && day; F.moon.visible = (kind === "sun" || kind === "part") && !day;
+  F.cloud.visible = !!kind && kind !== "sun";
+  F.cloudM.color.setHex(kind === "rain" || kind === "storm" ? 0xb8c1cf : kind === "fog" ? 0xdfe3ea : 0xffffff);
+  if (F.sun.visible && !still) F.sun.rotation.z = sp * .25;
+  const cx = R.wx.umb ? -.72 : .7; F.cloud.position.x = cx + (still ? 0 : Math.sin(sp * .3) * .06);
+  const fall = kind === "rain" || kind === "storm" || kind === "snow", snow = kind === "snow";
+  if (F.kind !== kind) { F.kind = kind; F.drops.forEach(d => { d.geometry = snow ? F.snowG : F.dropG; d.material = snow ? F.snowM : F.dropM; }); }
+  F.drops.forEach((d, i) => {
+    d.visible = fall && (!still || i % 3 === 0);
+    if (!d.visible) return;
+    const u = d.userData;
+    if (!still) { u.y -= dt * (snow ? .45 : 2.6) * u.s; if (snow) u.x += Math.sin(sp * 1.5 + i) * dt * .15; if (u.y < -.95) { u.y = 1.7; u.x = (Math.random() - .5) * 2.4; } }
+    d.position.set(u.x, u.y, u.z); d.rotation.z = snow ? 0 : .15;
+  });
+  P.umb.visible = R.wx.umb; P.scarf.visible = !!(w && w.temp != null && w.temp <= 5);
+  R.hemi.intensity = !w ? 1.6 : kind === "rain" || kind === "storm" ? 1.25 : !day ? 1.1 : 1.6;
+  R.light.intensity = !w ? 1.4 : kind === "sun" && day ? 1.6 : kind === "rain" || kind === "storm" || kind === "cloud" || kind === "fog" ? 1 : 1.3;
+}
+function frame(now) {
   R.raf = 0;
-  if (!R.visible || document.hidden) return;
-  pose((performance.now() - R.t0) / 1000);
+  if (!R.visible || document.hidden) { R.last = 0; return; }
+  const t = (now || performance.now()) / 1000, dt = R.last ? Math.min(.05, t - R.last) : 1 / 60; R.last = t; R.t += dt;
+  step(dt);
   R.renderer.render(R.scene, R.cam);
   if (!reduce()) R.raf = requestAnimationFrame(frame);
 }
@@ -741,10 +943,11 @@ function mount(slot, mood) {
     if (io) io.disconnect();
     if ("IntersectionObserver" in window) { io = new IntersectionObserver(es => { R.visible = es.some(e => e.isIntersecting); if (R.visible) kick(); }); io.observe(slot); }
   }
+  if (reduce()) R.S = null;
   kick();
 }
 document.addEventListener("visibilitychange", () => { if (R && !document.hidden) kick(); });
-if (window.matchMedia) { const q = window.matchMedia("(prefers-reduced-motion: reduce)"); if (q.addEventListener) q.addEventListener("change", () => R && kick()); }
+if (window.matchMedia) { const q = window.matchMedia("(prefers-reduced-motion: reduce)"); if (q.addEventListener) q.addEventListener("change", () => { if (R) { R.S = null; R.A = null; kick(); } }); }
 window.HealthBuddy3D = { mount };
 const st = window.HealthDash && window.HealthDash.state, slot0 = document.querySelector(".buddy-slot");
 if (st && st.mood && slot0) mount(slot0, st.mood);</script></body></html>
